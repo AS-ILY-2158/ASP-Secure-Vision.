@@ -877,8 +877,6 @@ function updatePrivacyIndicator() {
 
 function registerCoreEvents() {
 
-    // Dashboard navigation
-
     DOM.startSurveillance?.addEventListener("click", () => {
 
         openCameraWorkspace();
@@ -892,8 +890,6 @@ function registerCoreEvents() {
 
     });
 
-
-    // Camera navigation
 
     DOM.cameraBackButton?.addEventListener("click", () => {
 
@@ -919,8 +915,6 @@ function registerCoreEvents() {
     });
 
 
-    // Camera actions
-
     DOM.cameraStartButton?.addEventListener("click", () => {
 
         startCamera().then(() => {
@@ -943,8 +937,6 @@ function registerCoreEvents() {
     });
 
 
-    // Camera selection
-
     DOM.cameraSelect?.addEventListener("change", () => {
 
         changeCameraDevice();
@@ -958,8 +950,6 @@ function registerCoreEvents() {
 
     });
 
-
-    // Viewer connection will be implemented later.
 
     DOM.connectViewerButton?.addEventListener("click", () => {
 
@@ -1987,6 +1977,12 @@ function createPeerConnection(role) {
             event.candidate
         );
 
+        if (typeof pushLocalICECandidateToFirebase === "function") {
+
+            pushLocalICECandidateToFirebase(event.candidate);
+
+        }
+
     });
 
 
@@ -2236,6 +2232,17 @@ function handlePeerConnectionState(state) {
 
             updateConnectionStatus("CONNECTED");
 
+            setViewerStatus("CONNECTED");
+
+            setDisabled(DOM.connectViewerButton, true);
+
+            setDisabled(DOM.disconnectViewerButton, false);
+
+            setText(
+                DOM.viewerConnectionMessage,
+                "Live camera stream connected."
+            );
+
             startFPSMonitoring();
 
             openMonitoringSidebar();
@@ -2249,6 +2256,8 @@ function handlePeerConnectionState(state) {
 
             updateConnectionStatus("CONNECTING");
 
+            setViewerStatus("CONNECTING");
+
             break;
 
 
@@ -2257,6 +2266,8 @@ function handlePeerConnectionState(state) {
             RTC_STATE.isConnected = false;
 
             updateConnectionStatus("RECONNECTING");
+
+            setViewerStatus("RECONNECTING");
 
             stopFPSMonitoring();
 
@@ -2268,6 +2279,12 @@ function handlePeerConnectionState(state) {
             RTC_STATE.isConnected = false;
 
             updateConnectionStatus("FAILED");
+
+            setViewerStatus("FAILED");
+
+            setDisabled(DOM.connectViewerButton, false);
+
+            setDisabled(DOM.disconnectViewerButton, true);
 
             stopFPSMonitoring();
 
@@ -2281,6 +2298,12 @@ function handlePeerConnectionState(state) {
             APP_STATE.signalingConnected = false;
 
             updateConnectionStatus("DISCONNECTED");
+
+            setViewerStatus("DISCONNECTED");
+
+            setDisabled(DOM.connectViewerButton, false);
+
+            setDisabled(DOM.disconnectViewerButton, true);
 
             stopFPSMonitoring();
 
@@ -2299,9 +2322,7 @@ async function addRemoteICECandidate(candidate) {
 
     if (!RTC_STATE.peer) {
 
-        throw new Error(
-            "Peer connection is not initialized."
-        );
+        return;
 
     }
 
@@ -2313,7 +2334,12 @@ async function addRemoteICECandidate(candidate) {
 
     try {
 
-        await RTC_STATE.peer.addIceCandidate(candidate);
+        const rtcCandidate =
+            candidate instanceof RTCIceCandidate
+                ? candidate
+                : new RTCIceCandidate(candidate);
+
+        await RTC_STATE.peer.addIceCandidate(rtcCandidate);
 
     } catch (error) {
 
@@ -2321,8 +2347,6 @@ async function addRemoteICECandidate(candidate) {
             "Unable to add remote ICE candidate:",
             error
         );
-
-        throw error;
 
     }
 
@@ -2432,7 +2456,9 @@ async function acceptWebRTCOffer(offer) {
 
     }
 
-    await RTC_STATE.peer.setRemoteDescription(offer);
+    await RTC_STATE.peer.setRemoteDescription(
+        new RTCSessionDescription(offer)
+    );
 
     const answer =
         await RTC_STATE.peer.createAnswer();
@@ -2452,21 +2478,25 @@ async function acceptWebRTCAnswer(answer) {
 
     if (!RTC_STATE.peer) {
 
-        throw new Error(
-            "Peer connection is not initialized."
-        );
+        return;
 
     }
 
     if (!answer || !answer.type || !answer.sdp) {
 
-        throw new Error(
-            "Invalid WebRTC answer."
-        );
+        return;
 
     }
 
-    await RTC_STATE.peer.setRemoteDescription(answer);
+    if (RTC_STATE.peer.signalingState === "stable") {
+
+        return;
+
+    }
+
+    await RTC_STATE.peer.setRemoteDescription(
+        new RTCSessionDescription(answer)
+    );
 
 }
 
@@ -2626,6 +2656,12 @@ function disconnectViewer() {
 
     closePeerConnection();
 
+    if (typeof cleanupViewerSignaling === "function") {
+
+        cleanupViewerSignaling();
+
+    }
+
     APP_STATE.isIntentionallyDisconnected = true;
 
     setViewerStatus("DISCONNECTED");
@@ -2633,6 +2669,11 @@ function disconnectViewer() {
     setDisabled(DOM.connectViewerButton, false);
 
     setDisabled(DOM.disconnectViewerButton, true);
+
+    setText(
+        DOM.viewerConnectionMessage,
+        "Disconnected."
+    );
 
     showElement(DOM.viewerPlaceholder);
 
@@ -3232,6 +3273,18 @@ function cleanupConnectionResources() {
 
 function cleanupApplication() {
 
+    if (typeof cleanupCameraSignaling === "function") {
+
+        cleanupCameraSignaling();
+
+    }
+
+    if (typeof cleanupViewerSignaling === "function") {
+
+        cleanupViewerSignaling();
+
+    }
+
     if (APP_STATE.cameraStream) {
 
         APP_STATE.cameraStream.getTracks().forEach(track => {
@@ -3405,7 +3458,7 @@ function displayCameraPairingCode(code) {
     if (messageElement) {
 
         messageElement.textContent =
-            "Code generated. Signaling service is required to pair devices.";
+            "Code active. Ready for monitoring device pairing.";
 
     }
 
@@ -3459,7 +3512,7 @@ function clearCameraPairingCode() {
     if (messageElement) {
 
         messageElement.textContent =
-            "No active pairing code.";
+            "No monitoring device connected.";
 
     }
 
@@ -3488,12 +3541,24 @@ function createCameraPairingCode() {
 
         updatePairingExpiryDisplay();
 
+        if (typeof startCameraFirebaseSignaling === "function") {
+
+            startCameraFirebaseSignaling(code, expiry);
+
+        }
+
         FINAL_INTERFACE_STATE.pairingExpiryTimer =
             setInterval(() => {
 
                 updatePairingExpiryDisplay();
 
                 if (isPairingCodeExpired(expiry)) {
+
+                    if (typeof cleanupCameraSignaling === "function") {
+
+                        cleanupCameraSignaling();
+
+                    }
 
                     clearCameraPairingCode();
 
@@ -3588,6 +3653,12 @@ startCamera = async function () {
 
     } catch (error) {
 
+        if (typeof cleanupCameraSignaling === "function") {
+
+            cleanupCameraSignaling();
+
+        }
+
         clearCameraPairingCode();
 
         handleApplicationError(
@@ -3610,6 +3681,12 @@ const originalStopCamera = stopCamera;
 
 
 stopCamera = function () {
+
+    if (typeof cleanupCameraSignaling === "function") {
+
+        cleanupCameraSignaling();
+
+    }
 
     clearCameraPairingCode();
 
@@ -3648,9 +3725,13 @@ function handleViewerConnectionRequest() {
 
     registerLocalPairingAttempt();
 
-    showNotification(
-        "Pairing service is not configured yet. Real device pairing requires a signaling server."
-    );
+    const code = normalizePairingInput(DOM.viewerPairingCode.value);
+
+    if (typeof connectViewerWithFirebase === "function") {
+
+        connectViewerWithFirebase(code);
+
+    }
 
 }
 
@@ -3660,16 +3741,6 @@ function handleViewerConnectionRequest() {
 ===================================================== */
 
 function handleViewerDisconnection() {
-
-    if (!RTC_STATE.peer) {
-
-        showNotification(
-            "There is no active WebRTC connection."
-        );
-
-        return;
-
-    }
 
     disconnectViewer();
 
@@ -3765,6 +3836,12 @@ function monitorCameraState() {
 
         APP_STATE.cameraActive = false;
 
+        if (typeof cleanupCameraSignaling === "function") {
+
+            cleanupCameraSignaling();
+
+        }
+
         clearCameraPairingCode();
 
         showNotification(
@@ -3802,7 +3879,11 @@ function validateApplicationModules() {
 
         pairingFunctions:
             typeof generateSecurePairingCode === "function" &&
-            typeof validatePairingCode === "function"
+            typeof validatePairingCode === "function",
+
+        firebaseDatabase:
+            typeof getFirebaseDatabase === "function" &&
+            Boolean(getFirebaseDatabase())
 
     };
 
@@ -3845,35 +3926,418 @@ initializeMonitoringInterface = function () {
 
 
 /* =====================================================
-   90. FINAL APPLICATION STATUS
+   END OF PART 05
 ===================================================== */
 
-console.info(
-    "ASP SECURE VISION — JAVASCRIPT FILE LOADED"
-);
+/* =====================================================
+   ASP SECURE VISION
+   JAVASCRIPT - PART 06
 
-console.info(
-    "Camera interface: implemented"
-);
+   FIREBASE REALTIME DATABASE SIGNALING ADAPTER
+===================================================== */
 
-console.info(
-    "Monitoring interface: implemented"
-);
+const FIREBASE_SIGNAL_CONFIG = Object.freeze({
 
-console.info(
-    "WebRTC foundation: implemented"
-);
+    apiKey: "AIzaSyDWGVvovHyFHnoA0E0Z61S2gazDlwd5HNs",
 
-console.info(
-    "Signaling service: not configured"
-);
+    authDomain: "asp--vision.firebaseapp.com",
 
-console.info(
-    "Real device-to-device pairing: pending signaling integration"
-);
+    databaseURL: "https://asp--vision-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+    projectId: "asp--vision",
+
+    storageBucket: "asp--vision.firebasestorage.app",
+
+    messagingSenderId: "530344887315",
+
+    appId: "1:530344887315:web:b524b75bdcbfc756e06be6",
+
+    measurementId: "G-GZDNFP3XDL"
+
+});
+
+const SIGNAL_STATE = {
+
+    db: null,
+
+    activeCode: null,
+
+    activeRole: null,
+
+    sessionRef: null,
+
+    answerListener: null,
+
+    cameraCandidatesListener: null,
+
+    viewerCandidatesListener: null,
+
+    addedCandidateIds: new Set()
+
+};
+
+function getFirebaseDatabase() {
+
+    if (SIGNAL_STATE.db) {
+
+        return SIGNAL_STATE.db;
+
+    }
+
+    if (typeof window.firebase === "undefined") {
+
+        return null;
+
+    }
+
+    if (!window.firebase.apps.length) {
+
+        window.firebase.initializeApp(FIREBASE_SIGNAL_CONFIG);
+
+    }
+
+    SIGNAL_STATE.db = window.firebase.database();
+
+    return SIGNAL_STATE.db;
+
+}
+
+function cleanupCameraSignaling() {
+
+    if (SIGNAL_STATE.sessionRef && SIGNAL_STATE.answerListener) {
+
+        SIGNAL_STATE.sessionRef.child("answer").off("value", SIGNAL_STATE.answerListener);
+
+    }
+
+    if (SIGNAL_STATE.sessionRef && SIGNAL_STATE.viewerCandidatesListener) {
+
+        SIGNAL_STATE.sessionRef.child("viewerCandidates").off("child_added", SIGNAL_STATE.viewerCandidatesListener);
+
+    }
+
+    if (SIGNAL_STATE.activeRole === "camera" && SIGNAL_STATE.sessionRef) {
+
+        SIGNAL_STATE.sessionRef.remove().catch(() => {});
+
+    }
+
+    if (SIGNAL_STATE.activeRole === "camera") {
+
+        SIGNAL_STATE.sessionRef = null;
+
+        SIGNAL_STATE.activeCode = null;
+
+        SIGNAL_STATE.activeRole = null;
+
+        SIGNAL_STATE.addedCandidateIds.clear();
+
+    }
+
+}
+
+function cleanupViewerSignaling() {
+
+    if (SIGNAL_STATE.sessionRef && SIGNAL_STATE.cameraCandidatesListener) {
+
+        SIGNAL_STATE.sessionRef.child("cameraCandidates").off("child_added", SIGNAL_STATE.cameraCandidatesListener);
+
+    }
+
+    if (SIGNAL_STATE.activeRole === "viewer") {
+
+        SIGNAL_STATE.sessionRef = null;
+
+        SIGNAL_STATE.activeCode = null;
+
+        SIGNAL_STATE.activeRole = null;
+
+        SIGNAL_STATE.addedCandidateIds.clear();
+
+    }
+
+}
+
+function pushLocalICECandidateToFirebase(candidate) {
+
+    const db = getFirebaseDatabase();
+
+    if (!db || !SIGNAL_STATE.activeCode || !SIGNAL_STATE.activeRole) {
+
+        return;
+
+    }
+
+    const payload = {
+
+        candidate: candidate.candidate,
+
+        sdpMid: candidate.sdpMid,
+
+        sdpMLineIndex: candidate.sdpMLineIndex
+
+    };
+
+    const targetChild =
+        SIGNAL_STATE.activeRole === "camera"
+            ? "cameraCandidates"
+            : "viewerCandidates";
+
+    db.ref(`signals/${SIGNAL_STATE.activeCode}/${targetChild}`)
+        .push(payload)
+        .catch(err => console.warn("ICE push error:", err));
+
+}
+
+async function startCameraFirebaseSignaling(code, expiryTimestamp) {
+
+    const db = getFirebaseDatabase();
+
+    if (!db) {
+
+        showNotification("Firebase SDK not loaded yet.");
+
+        return;
+
+    }
+
+    cleanupCameraSignaling();
+
+    SIGNAL_STATE.activeCode = code;
+
+    SIGNAL_STATE.activeRole = "camera";
+
+    SIGNAL_STATE.addedCandidateIds.clear();
+
+    const sessionRef = db.ref(`signals/${code}`);
+
+    SIGNAL_STATE.sessionRef = sessionRef;
+
+    try {
+
+        const peer = createPeerConnection("camera");
+
+        addLocalVideoTracks(peer);
+
+        const offer = await createWebRTCOffer();
+
+        await sessionRef.set({
+
+            createdAt: Date.now(),
+
+            expiresAt: expiryTimestamp,
+
+            offer: {
+
+                type: offer.type,
+
+                sdp: offer.sdp
+
+            },
+
+            answer: null
+
+        });
+
+        setText(
+            DOM.cameraPairingMessage,
+            "Pairing code published. Enter this code on the monitoring device."
+        );
+
+        SIGNAL_STATE.answerListener = sessionRef
+            .child("answer")
+            .on("value", async snapshot => {
+
+                const answer = snapshot.val();
+
+                if (answer && answer.type && answer.sdp) {
+
+                    await acceptWebRTCAnswer(answer);
+
+                    setText(
+                        DOM.cameraPairingMessage,
+                        "Monitoring device answer received."
+                    );
+
+                }
+
+            });
+
+        SIGNAL_STATE.viewerCandidatesListener = sessionRef
+            .child("viewerCandidates")
+            .on("child_added", async snapshot => {
+
+                const data = snapshot.val();
+
+                const key = `viewer-${snapshot.key}`;
+
+                if (data && !SIGNAL_STATE.addedCandidateIds.has(key)) {
+
+                    SIGNAL_STATE.addedCandidateIds.add(key);
+
+                    await addRemoteICECandidate(data);
+
+                }
+
+            });
+
+    } catch (error) {
+
+        handleApplicationError(error, "Camera Signaling");
+
+    }
+
+}
+
+async function connectViewerWithFirebase(code) {
+
+    const db = getFirebaseDatabase();
+
+    if (!db) {
+
+        showNotification("Firebase SDK not loaded yet.");
+
+        return;
+
+    }
+
+    cleanupViewerSignaling();
+
+    SIGNAL_STATE.activeCode = code;
+
+    SIGNAL_STATE.activeRole = "viewer";
+
+    SIGNAL_STATE.addedCandidateIds.clear();
+
+    const sessionRef = db.ref(`signals/${code}`);
+
+    SIGNAL_STATE.sessionRef = sessionRef;
+
+    setViewerStatus("CONNECTING");
+
+    updateConnectionStatus("CONNECTING");
+
+    setDisabled(DOM.connectViewerButton, true);
+
+    setDisabled(DOM.disconnectViewerButton, false);
+
+    setText(
+        DOM.viewerConnectionMessage,
+        "Checking pairing code..."
+    );
+
+    try {
+
+        const snapshot = await sessionRef.get();
+
+        const sessionData = snapshot.val();
+
+        if (!sessionData || !sessionData.offer) {
+
+            setViewerStatus("DISCONNECTED");
+
+            updateConnectionStatus("DISCONNECTED");
+
+            setDisabled(DOM.connectViewerButton, false);
+
+            setDisabled(DOM.disconnectViewerButton, true);
+
+            setText(
+                DOM.viewerConnectionMessage,
+                "Invalid or expired pairing code."
+            );
+
+            showNotification("No active camera found for this code.");
+
+            return;
+
+        }
+
+        if (
+            typeof sessionData.expiresAt === "number" &&
+            Date.now() >= sessionData.expiresAt
+        ) {
+
+            setViewerStatus("DISCONNECTED");
+
+            updateConnectionStatus("DISCONNECTED");
+
+            setDisabled(DOM.connectViewerButton, false);
+
+            setDisabled(DOM.disconnectViewerButton, true);
+
+            setText(
+                DOM.viewerConnectionMessage,
+                "This pairing code has expired."
+            );
+
+            showNotification("Pairing code expired.");
+
+            return;
+
+        }
+
+        const peer = createPeerConnection("viewer");
+
+        peer.addTransceiver("video", { direction: "recvonly" });
+
+        const answer = await acceptWebRTCOffer(sessionData.offer);
+
+        await sessionRef.child("answer").set({
+
+            type: answer.type,
+
+            sdp: answer.sdp
+
+        });
+
+        setText(
+            DOM.viewerConnectionMessage,
+            "Establishing connection..."
+        );
+
+        SIGNAL_STATE.cameraCandidatesListener = sessionRef
+            .child("cameraCandidates")
+            .on("child_added", async candSnap => {
+
+                const candData = candSnap.val();
+
+                const key = `cam-${candSnap.key}`;
+
+                if (candData && !SIGNAL_STATE.addedCandidateIds.has(key)) {
+
+                    SIGNAL_STATE.addedCandidateIds.add(key);
+
+                    await addRemoteICECandidate(candData);
+
+                }
+
+            });
+
+    } catch (error) {
+
+        setViewerStatus("FAILED");
+
+        updateConnectionStatus("FAILED");
+
+        setDisabled(DOM.connectViewerButton, false);
+
+        setDisabled(DOM.disconnectViewerButton, true);
+
+        setText(
+            DOM.viewerConnectionMessage,
+            "Connection failed."
+        );
+
+        handleApplicationError(error, "Viewer Signaling");
+
+    }
+
+}
+
+console.info("Firebase signaling module loaded.");
 
 
 /* =====================================================
-   END OF PART 05
    END OF SCRIPT.JS
 ===================================================== */
