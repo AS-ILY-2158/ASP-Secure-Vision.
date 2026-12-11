@@ -1,4 +1,3 @@
-
 /* =====================================================
    ASP SECURE VISION
    PRIVATE LIVE CAMERA MONITORING SYSTEM
@@ -1173,12 +1172,6 @@ function setCleanMode(enabled) {
 
     }
 
-    /*
-       Clean Mode affects only interface visibility.
-       It does not stop camera streaming.
-       It does not activate fullscreen.
-    */
-
     showNotification(
 
         APP_STATE.isCleanMode
@@ -1235,15 +1228,21 @@ function updateFullscreenButton() {
 
     if (!MONITOR_DOM.fullscreen) return;
 
-    setText(
+    const labelSpan = MONITOR_DOM.fullscreen.querySelector("span:first-child");
 
-        MONITOR_DOM.fullscreen,
+    if (labelSpan) {
 
-        document.fullscreenElement
-            ? "Exit Fullscreen"
-            : "Fullscreen"
+        setText(
 
-    );
+            labelSpan,
+
+            document.fullscreenElement
+                ? "Exit Fullscreen"
+                : "Fullscreen"
+
+        );
+
+    }
 
 }
 
@@ -1277,15 +1276,6 @@ function setVideoFitMode(mode) {
         MONITOR_DOM.fitMode.value = mode;
 
     }
-
-    /*
-       Contain:
-       Complete video remains visible.
-
-       Cover:
-       Video fills the available display area.
-       Some edges may be cropped.
-    */
 
 }
 
@@ -1343,12 +1333,6 @@ function setAutoReconnect(enabled) {
         );
 
     }
-
-    /*
-       This setting only stores the user's preference.
-       Actual controlled reconnection logic will be
-       implemented after the signaling system exists.
-    */
 
     showNotification(
 
@@ -1645,13 +1629,6 @@ async function updateCameraBatteryInformation() {
 
     if (!MONITOR_DOM.battery) return;
 
-    /*
-       Standard browsers generally do not expose
-       camera-device battery through a reliable API.
-
-       Do not display invented battery percentages.
-    */
-
     setText(
         MONITOR_DOM.battery,
         "UNAVAILABLE"
@@ -1667,14 +1644,6 @@ async function updateCameraBatteryInformation() {
 function updateLocationInformation() {
 
     if (!MONITOR_DOM.city) return;
-
-    /*
-       No location is inferred from timezone,
-       IP address or browser language.
-
-       A city name requires a reliable location
-       permission workflow and reverse geocoding.
-    */
 
     setText(
         MONITOR_DOM.city,
@@ -1901,17 +1870,6 @@ initializeApplication = function () {
 
 const WEBRTC_CONFIG = Object.freeze({
 
-    /*
-       LAN-FIRST CONFIGURATION
-
-       No STUN or TURN servers are configured here.
-       This avoids intentionally routing media through
-       external relay servers.
-
-       Actual connectivity still depends on the LAN,
-       browser support and network restrictions.
-    */
-
     iceServers: [],
 
     iceCandidatePoolSize: 0,
@@ -2024,14 +1982,6 @@ function createPeerConnection(role) {
             return;
 
         }
-
-        /*
-           Candidates must be transferred through
-           an authenticated signaling service.
-
-           They are not sent to any external service
-           by this handler.
-        */
 
         RTC_STATE.localCandidates.push(
             event.candidate
@@ -2782,14 +2732,6 @@ function generateSecurePairingCode() {
 
     }
 
-    /*
-       Generate an unbiased six-digit number.
-
-       Rejection sampling avoids modulo bias.
-       This function generates a code locally;
-       it does not authorize or establish a connection.
-    */
-
     const range = 900000;
 
     const limit = Math.floor(4294967296 / range) * range;
@@ -3290,11 +3232,6 @@ function cleanupConnectionResources() {
 
 function cleanupApplication() {
 
-    /*
-       Release camera tracks when the page is closed
-       or moved into the background lifecycle.
-    */
-
     if (APP_STATE.cameraStream) {
 
         APP_STATE.cameraStream.getTracks().forEach(track => {
@@ -3499,6 +3436,10 @@ function clearCameraPairingCode() {
         "cameraPairingCode"
     );
 
+    const expiryElement = document.getElementById(
+        "pairingCodeExpiry"
+    );
+
     const messageElement = document.getElementById(
         "cameraPairingMessage"
     );
@@ -3506,6 +3447,12 @@ function clearCameraPairingCode() {
     if (codeElement) {
 
         codeElement.textContent = "------";
+
+    }
+
+    if (expiryElement) {
+
+        expiryElement.textContent = "WAITING FOR CAMERA";
 
     }
 
@@ -3581,7 +3528,7 @@ function createCameraPairingCode() {
 function updatePairingExpiryDisplay() {
 
     const expiryElement = document.getElementById(
-        "cameraPairingExpiry"
+        "pairingCodeExpiry"
     );
 
     if (!expiryElement) {
@@ -3701,18 +3648,6 @@ function handleViewerConnectionRequest() {
 
     registerLocalPairingAttempt();
 
-    /*
-       IMPORTANT:
-
-       A valid six-digit code alone cannot establish
-       a WebRTC connection.
-
-       A signaling service must verify the code and
-       exchange the WebRTC offer, answer and ICE data.
-
-       No connection is claimed here.
-    */
-
     showNotification(
         "Pairing service is not configured yet. Real device pairing requires a signaling server."
     );
@@ -3754,12 +3689,6 @@ function registerFinalButtonEvents() {
     const disconnectButton = document.getElementById(
         "disconnectViewerButton"
     );
-
-
-    /*
-       Capture-phase handlers prevent older placeholder
-       button handlers from displaying contradictory messages.
-    */
 
     connectButton?.addEventListener(
         "click",
@@ -3929,7 +3858,6 @@ console.info(
 
 console.info(
     "Monitoring interface: implemented"
-
 );
 
 console.info(
