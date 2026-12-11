@@ -1,1227 +1,3951 @@
 
-/* ============================================
-   ASP AI MOVEMENT COUNTER
-   Complete JavaScript Engine
-   ============================================ */
+/* =====================================================
+   ASP SECURE VISION
+   PRIVATE LIVE CAMERA MONITORING SYSTEM
 
-import {
-    PoseLandmarker,
-    FilesetResolver,
-    DrawingUtils
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+   PHASE 02 - JAVASCRIPT
+   PART 01 - APPLICATION CORE & CAMERA MANAGEMENT
 
+   Creator: Abdullah Shah Paracha
+===================================================== */
 
-/* ============================================
-   1. DOM ELEMENTS
-   ============================================ */
-
-const video = document.getElementById("camera");
-const canvas = document.getElementById("pose-canvas");
-const ctx = canvas.getContext("2d");
-
-const cameraSelect = document.getElementById("camera-select");
-
-const cameraPlaceholder = document.getElementById("camera-placeholder");
-const cameraError = document.getElementById("camera-error");
-const cameraErrorMessage = document.getElementById("camera-error-message");
-
-const systemStatusIndicator = document.getElementById("system-status-indicator");
-const systemStatusText = document.getElementById("system-status-text");
-
-const cameraStatus = document.getElementById("camera-status");
-const aiStatus = document.getElementById("ai-status");
-const bodyStatus = document.getElementById("body-status");
-
-const totalCountElement = document.getElementById("total-count");
-const incompleteCountElement = document.getElementById("incomplete-count");
-const durationElement = document.getElementById("duration");
-
-const startButton = document.getElementById("start-btn");
-const stopButton = document.getElementById("stop-btn");
-
-const statusElement = document.getElementById("status");
-
-const resultsSection = document.getElementById("results-section");
-const resultExercise = document.getElementById("result-exercise");
-const resultTotal = document.getElementById("result-total");
-const resultIncomplete = document.getElementById("result-incomplete");
-const resultDuration = document.getElementById("result-duration");
-
-const exerciseButtons = document.querySelectorAll(".exercise-btn");
+"use strict";
 
 
-/* ============================================
-   2. APPLICATION STATE
-   ============================================ */
+/* =====================================================
+   01. APPLICATION CONFIGURATION
+===================================================== */
 
-const state = {
-    selectedExercise: "jumping-jacks",
+const APP_CONFIG = Object.freeze({
 
-    isRunning: false,
-    isStarting: false,
+    name: "ASP Secure Vision",
 
-    cameraStream: null,
-    poseLandmarker: null,
-    drawingUtils: null,
+    version: "1.0.0",
 
-    animationFrameId: null,
-    timerInterval: null,
+    camera: {
 
-    startTime: null,
-    elapsedSeconds: 0,
+        width: {
+            ideal: 1920
+        },
 
-    totalCount: 0,
-    incompleteCount: 0,
+        height: {
+            ideal: 1080
+        },
 
-    lastVideoTime: -1,
-    lastDetectionTime: 0,
+        frameRate: {
+            ideal: 30,
+            max: 30
+        }
 
-    exercisePhase: "ready",
-
-    jumpRopeBaseline: null,
-    jumpRopeAirborne: false,
-    jumpRopePeak: null,
-    jumpRopeLastCountTime: 0,
-    jumpRopeBaselineSamples: [],
-
-    previousPose: null,
-
-    processingErrorShown: false
-};
-
-
-/* ============================================
-   3. CONFIGURATION
-   ============================================ */
-
-const CONFIG = {
-
-    modelUrl:
-        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-
-    wasmUrl:
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
-
-    minimumVisibility: 0.55,
-
-    jumpingJacks: {
-        openWristMargin: 0.08,
-        closedWristMargin: 0.02,
-        openLegDistance: 0.42,
-        closedLegDistance: 0.28
     },
 
-    jumpRope: {
-        jumpThreshold: 0.035,
-        landingThreshold: 0.012,
-        minimumJumpDuration: 150,
-        maximumJumpDuration: 1800,
-        debounceTime: 250,
-        baselineSamples: 20
-    }
-};
-
-
-/* ============================================
-   4. GENERAL UI FUNCTIONS
-   ============================================ */
-
-function updateStatus(message) {
-    statusElement.textContent = message;
-}
-
-function updateSystemStatus(message, color) {
-    systemStatusText.textContent = message;
-    systemStatusIndicator.style.backgroundColor = color;
-}
-
-function updateCameraStatus(message) {
-    cameraStatus.textContent = message;
-}
-
-function updateAIStatus(message) {
-    aiStatus.textContent = message;
-}
-
-function updateBodyStatus(message) {
-    bodyStatus.textContent = message;
-}
-
-function showCameraError(message) {
-    cameraErrorMessage.textContent = message;
-    cameraError.hidden = false;
-}
-
-function hideCameraError() {
-    cameraError.hidden = true;
-    cameraErrorMessage.textContent = "";
-}
-
-function updateCounters() {
-    totalCountElement.textContent = state.totalCount;
-    incompleteCountElement.textContent = state.incompleteCount;
-}
-
-function formatTime(seconds) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return (
-        String(minutes).padStart(2, "0") +
-        ":" +
-        String(remainingSeconds).padStart(2, "0")
-    );
-}
-
-function updateDuration() {
-    durationElement.textContent = formatTime(state.elapsedSeconds);
-}
-
-
-/* ============================================
-   5. EXERCISE SELECTION
-   ============================================ */
-
-function selectExercise(exercise) {
-
-    if (state.isRunning || state.isStarting) {
-        return;
-    }
-
-    state.selectedExercise = exercise;
-
-    exerciseButtons.forEach(button => {
-
-        const isActive =
-            button.dataset.exercise === exercise;
-
-        button.classList.toggle("active", isActive);
-
-        button.setAttribute(
-            "aria-pressed",
-            String(isActive)
-        );
-    });
-
-    resultsSection.hidden = true;
-
-    if (exercise === "jumping-jacks") {
-        updateStatus("Jumping Jacks selected. Press START when ready.");
-    } else {
-        updateStatus("Jump Rope selected. Press START when ready.");
-    }
-}
-
-exerciseButtons.forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        selectExercise(button.dataset.exercise);
-
-    });
+    notificationDuration: 3500
 
 });
 
 
-/* ============================================
-   6. RESET WORKOUT DATA
-   ============================================ */
+/* =====================================================
+   02. DOM ELEMENT REFERENCES
+===================================================== */
 
-function resetWorkoutData() {
+const DOM = {
 
-    state.totalCount = 0;
-    state.incompleteCount = 0;
+    // Main application
 
-    state.elapsedSeconds = 0;
-    state.startTime = null;
+    appContainer: document.getElementById("appContainer"),
 
-    state.exercisePhase = "ready";
+    mainHeader: document.getElementById("mainHeader"),
 
-    state.jumpRopeBaseline = null;
-    state.jumpRopeAirborne = false;
-    state.jumpRopePeak = null;
-    state.jumpRopeLastCountTime = 0;
-    state.jumpRopeBaselineSamples = [];
+    mainContent: document.getElementById("mainContent"),
 
-    state.previousPose = null;
+    mainFooter: document.getElementById("mainFooter"),
 
-    state.lastVideoTime = -1;
-    state.lastDetectionTime = 0;
 
-    state.processingErrorShown = false;
+    // Dashboard
 
-    updateCounters();
-    updateDuration();
+    dashboard: document.getElementById("home"),
+
+    startSurveillance: document.getElementById("startSurveillance"),
+
+    liveMonitoring: document.getElementById("liveMonitoring"),
+
+
+    // Workspace
+
+    deviceWorkspace: document.getElementById("deviceWorkspace"),
+
+    cameraWorkspace: document.getElementById("cameraWorkspace"),
+
+    viewerWorkspace: document.getElementById("viewerWorkspace"),
+
+
+    // Camera controls
+
+    cameraStartButton: document.getElementById("cameraStartButton"),
+
+    cameraStopButton: document.getElementById("cameraStopButton"),
+
+    cameraSelect: document.getElementById("cameraSelect"),
+
+    cameraFacing: document.getElementById("cameraFacing"),
+
+    localVideo: document.getElementById("localVideo"),
+
+    cameraPlaceholder: document.getElementById("cameraPlaceholder"),
+
+    cameraLiveIndicator: document.getElementById("cameraLiveIndicator"),
+
+    cameraPreviewMode: document.getElementById("cameraPreviewMode"),
+
+    cameraStatus: document.getElementById("cameraStatus"),
+
+    cameraBackButton: document.getElementById("cameraBackButton"),
+
+
+    // Viewer
+
+    viewerBackButton: document.getElementById("viewerBackButton"),
+
+    remoteVideo: document.getElementById("remoteVideo"),
+
+    viewerPlaceholder: document.getElementById("viewerPlaceholder"),
+
+    viewerStatus: document.getElementById("viewerStatus"),
+
+    connectViewerButton: document.getElementById("connectViewerButton"),
+
+    disconnectViewerButton: document.getElementById("disconnectViewerButton"),
+
+    viewerPairingCode: document.getElementById("viewerPairingCode"),
+
+
+    // Pairing
+
+    cameraPairingCode: document.getElementById("cameraPairingCode"),
+
+    pairingCodeExpiry: document.getElementById("pairingCodeExpiry"),
+
+    cameraPairingMessage: document.getElementById("cameraPairingMessage"),
+
+    viewerConnectionMessage: document.getElementById("viewerConnectionMessage"),
+
+
+    // System status
+
+    systemStatus: document.getElementById("systemStatus"),
+
+    systemStatusText: document.querySelector(".system-status-text"),
+
+
+    // Notifications
+
+    notificationContainer: document.getElementById("notificationContainer"),
+
+    notificationMessage: document.getElementById("notificationMessage"),
+
+
+    // Dialog
+
+    confirmationDialog: document.getElementById("confirmationDialog"),
+
+    confirmationTitle: document.getElementById("confirmationTitle"),
+
+    confirmationMessage: document.getElementById("confirmationMessage"),
+
+    dialogCancelButton: document.getElementById("dialogCancelButton"),
+
+    dialogConfirmButton: document.getElementById("dialogConfirmButton")
+
+};
+
+
+/* =====================================================
+   03. APPLICATION STATE
+===================================================== */
+
+const APP_STATE = {
+
+    currentMode: "dashboard",
+
+    cameraStream: null,
+
+    selectedCameraId: null,
+
+    cameraFacingMode: "environment",
+
+    cameraActive: false,
+
+    cameraStarting: false,
+
+    notificationTimeout: null,
+
+    activeDialogCallback: null,
+
+    isCleanMode: false,
+
+    isNightMode: false,
+
+    isSidebarCollapsed: false,
+
+    isAutoReconnectEnabled: false,
+
+    isIntentionallyDisconnected: false,
+
+    connectionStartedAt: null,
+
+    connectionTimerInterval: null,
+
+    clockInterval: null,
+
+    statsInterval: null,
+
+    peerConnection: null,
+
+    signalingConnected: false
+
+};
+
+
+/* =====================================================
+   04. GENERAL DOM UTILITIES
+===================================================== */
+
+function showElement(element) {
+
+    if (!element) return;
+
+    element.classList.remove("hidden");
+
 }
 
 
-/* ============================================
-   7. LOAD MEDIAPIPE AI
-   ============================================ */
+function hideElement(element) {
 
-async function initializeAI() {
+    if (!element) return;
 
-    if (state.poseLandmarker) {
+    element.classList.add("hidden");
+
+}
+
+
+function setText(element, value) {
+
+    if (!element) return;
+
+    element.textContent = String(value);
+
+}
+
+
+function setDisabled(element, disabled) {
+
+    if (!element) return;
+
+    element.disabled = Boolean(disabled);
+
+}
+
+
+function isSupported(value) {
+
+    return value !== null && value !== undefined;
+
+}
+
+
+/* =====================================================
+   05. SYSTEM STATUS MANAGEMENT
+===================================================== */
+
+function setSystemStatus(message) {
+
+    setText(DOM.systemStatusText, message);
+
+}
+
+
+function setCameraStatus(message) {
+
+    setText(DOM.cameraStatus, message);
+
+}
+
+
+function setViewerStatus(message) {
+
+    setText(DOM.viewerStatus, message);
+
+}
+
+
+/* =====================================================
+   06. NOTIFICATION SYSTEM
+===================================================== */
+
+function showNotification(message, duration = APP_CONFIG.notificationDuration) {
+
+    if (!DOM.notificationContainer || !DOM.notificationMessage) {
+
+        console.warn(message);
+
         return;
+
     }
 
-    updateAIStatus("Loading AI...");
-    updateSystemStatus("Loading AI", "#f1c40f");
+    clearTimeout(APP_STATE.notificationTimeout);
 
-    const vision = await FilesetResolver.forVisionTasks(
-        CONFIG.wasmUrl
+    setText(DOM.notificationMessage, message);
+
+    showElement(DOM.notificationContainer);
+
+    APP_STATE.notificationTimeout = setTimeout(() => {
+
+        hideElement(DOM.notificationContainer);
+
+    }, duration);
+
+}
+
+
+/* =====================================================
+   07. DASHBOARD NAVIGATION
+===================================================== */
+
+function openDashboard() {
+
+    APP_STATE.currentMode = "dashboard";
+
+    showElement(DOM.dashboard);
+
+    hideElement(DOM.deviceWorkspace);
+
+    hideElement(DOM.cameraWorkspace);
+
+    hideElement(DOM.viewerWorkspace);
+
+    hideElement(document.getElementById("monitoringSidebar"));
+
+    hideElement(document.getElementById("sidebarReopenButton"));
+
+    setSystemStatus("SYSTEM READY");
+
+}
+
+
+function openCameraWorkspace() {
+
+    if (APP_STATE.cameraActive) {
+
+        showNotification(
+            "Stop the active camera before changing workspace."
+        );
+
+        return;
+
+    }
+
+    APP_STATE.currentMode = "camera";
+
+    hideElement(DOM.dashboard);
+
+    showElement(DOM.deviceWorkspace);
+
+    showElement(DOM.cameraWorkspace);
+
+    hideElement(DOM.viewerWorkspace);
+
+    hideElement(document.getElementById("monitoringSidebar"));
+
+    setSystemStatus("CAMERA MODE");
+
+    setCameraStatus("CAMERA OFFLINE");
+
+    initializeCameraDevices();
+
+}
+
+
+function openViewerWorkspace() {
+
+    APP_STATE.currentMode = "viewer";
+
+    hideElement(DOM.dashboard);
+
+    showElement(DOM.deviceWorkspace);
+
+    hideElement(DOM.cameraWorkspace);
+
+    showElement(DOM.viewerWorkspace);
+
+    hideElement(document.getElementById("monitoringSidebar"));
+
+    setSystemStatus("VIEWER MODE");
+
+    setViewerStatus("DISCONNECTED");
+
+}
+
+
+/* =====================================================
+   08. CAMERA API SUPPORT CHECK
+===================================================== */
+
+function isCameraSupported() {
+
+    return Boolean(
+
+        navigator.mediaDevices &&
+
+        typeof navigator.mediaDevices.getUserMedia === "function"
+
     );
 
-    const options = {
-        baseOptions: {
-            modelAssetPath: CONFIG.modelUrl,
-            delegate: "GPU"
-        },
+}
 
-        runningMode: "VIDEO",
 
-        numPoses: 1,
+function isSecureCameraContext() {
 
-        minPoseDetectionConfidence: 0.55,
+    return window.isSecureContext === true;
 
-        minPosePresenceConfidence: 0.55,
+}
 
-        minTrackingConfidence: 0.55
-    };
+
+/* =====================================================
+   09. CAMERA ERROR HANDLING
+===================================================== */
+
+function getCameraErrorMessage(error) {
+
+    if (!error) {
+
+        return "An unknown camera error occurred.";
+
+    }
+
+    switch (error.name) {
+
+        case "NotAllowedError":
+
+        case "PermissionDeniedError":
+
+            return "Camera permission was denied. Allow camera access in your browser.";
+
+        case "NotFoundError":
+
+        case "DevicesNotFoundError":
+
+            return "No available camera was detected.";
+
+        case "NotReadableError":
+
+        case "TrackStartError":
+
+            return "Camera is currently unavailable or being used by another application.";
+
+        case "OverconstrainedError":
+
+            return "The selected camera settings are not supported by this device.";
+
+        case "SecurityError":
+
+            return "Camera access is blocked by browser security settings.";
+
+        case "AbortError":
+
+            return "Camera startup was interrupted.";
+
+        default:
+
+            return error.message || "Unable to access the camera.";
+
+    }
+
+}
+
+
+/* =====================================================
+   10. CAMERA DEVICE DETECTION
+===================================================== */
+
+async function initializeCameraDevices() {
+
+    if (!DOM.cameraSelect) return;
+
+    if (!isCameraSupported()) {
+
+        DOM.cameraSelect.innerHTML = "";
+
+        const option = document.createElement("option");
+
+        option.value = "";
+
+        option.textContent = "Camera API not supported";
+
+        DOM.cameraSelect.appendChild(option);
+
+        showNotification(
+            "This browser does not support camera access."
+        );
+
+        return;
+
+    }
+
+    if (!isSecureCameraContext()) {
+
+        showNotification(
+            "Camera access requires HTTPS or localhost."
+        );
+
+        setCameraStatus("SECURE CONNECTION REQUIRED");
+
+        return;
+
+    }
 
     try {
 
-        state.poseLandmarker =
-            await PoseLandmarker.createFromOptions(
-                vision,
-                options
-            );
+        const devices = await navigator.mediaDevices.enumerateDevices();
 
-    } catch (gpuError) {
+        const cameras = devices.filter(device => {
 
-        console.warn(
-            "GPU initialization failed. Trying CPU.",
-            gpuError
+            return device.kind === "videoinput";
+
+        });
+
+        DOM.cameraSelect.innerHTML = "";
+
+        if (cameras.length === 0) {
+
+            const option = document.createElement("option");
+
+            option.value = "";
+
+            option.textContent = "No cameras detected";
+
+            DOM.cameraSelect.appendChild(option);
+
+            return;
+
+        }
+
+        cameras.forEach((camera, index) => {
+
+            const option = document.createElement("option");
+
+            option.value = camera.deviceId;
+
+            option.textContent = camera.label ||
+
+                `Camera ${index + 1}`;
+
+            DOM.cameraSelect.appendChild(option);
+
+        });
+
+        if (APP_STATE.selectedCameraId) {
+
+            DOM.cameraSelect.value = APP_STATE.selectedCameraId;
+
+        }
+
+        setCameraStatus("CAMERA READY");
+
+    } catch (error) {
+
+        console.error("Camera detection error:", error);
+
+        showNotification(
+            "Unable to detect available cameras."
         );
 
-        options.baseOptions.delegate = "CPU";
-
-        state.poseLandmarker =
-            await PoseLandmarker.createFromOptions(
-                vision,
-                options
-            );
     }
 
-    state.drawingUtils = new DrawingUtils(ctx);
-
-    updateAIStatus("AI Ready");
 }
 
 
-/* ============================================
-   8. CAMERA INITIALIZATION
-   ============================================ */
+/* =====================================================
+   11. CAMERA CONSTRAINT BUILDER
+===================================================== */
 
-async function startCamera() {
-
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-
-        throw new Error(
-            "Camera access is not supported. Open this website using HTTPS in a supported browser."
-        );
-    }
-
-    const facingMode = cameraSelect.value;
+function buildCameraConstraints() {
 
     const constraints = {
+
         audio: false,
 
         video: {
-            facingMode: {
-                ideal: facingMode
-            },
 
-            width: {
-                ideal: 1280
-            },
+            width: APP_CONFIG.camera.width,
 
-            height: {
-                ideal: 720
-            }
+            height: APP_CONFIG.camera.height,
+
+            frameRate: APP_CONFIG.camera.frameRate
+
         }
+
     };
 
-    const stream =
-        await navigator.mediaDevices.getUserMedia(
+    if (APP_STATE.selectedCameraId) {
+
+        constraints.video.deviceId = {
+
+            exact: APP_STATE.selectedCameraId
+
+        };
+
+    } else {
+
+        constraints.video.facingMode = {
+
+            ideal: APP_STATE.cameraFacingMode
+
+        };
+
+    }
+
+    return constraints;
+
+}
+
+
+/* =====================================================
+   12. START CAMERA
+===================================================== */
+
+async function startCamera() {
+
+    if (APP_STATE.cameraStarting || APP_STATE.cameraActive) {
+
+        return;
+
+    }
+
+    if (!isCameraSupported()) {
+
+        showNotification(
+            "Camera access is not supported by this browser."
+        );
+
+        return;
+
+    }
+
+    if (!isSecureCameraContext()) {
+
+        showNotification(
+            "Open this website using HTTPS to access the camera."
+        );
+
+        return;
+
+    }
+
+    APP_STATE.cameraStarting = true;
+
+    setDisabled(DOM.cameraStartButton, true);
+
+    setCameraStatus("STARTING CAMERA...");
+
+    try {
+
+        const constraints = buildCameraConstraints();
+
+        const stream = await navigator.mediaDevices.getUserMedia(
             constraints
         );
 
-    state.cameraStream = stream;
+        APP_STATE.cameraStream = stream;
 
-    video.srcObject = stream;
+        APP_STATE.cameraActive = true;
 
-    await new Promise((resolve, reject) => {
+        APP_STATE.isIntentionallyDisconnected = false;
 
-        video.onloadedmetadata = resolve;
+        DOM.localVideo.srcObject = stream;
 
-        video.onerror = () => {
-            reject(
-                new Error("Camera video could not be loaded.")
-            );
-        };
+        await DOM.localVideo.play();
 
-    });
+        hideElement(DOM.cameraPlaceholder);
 
-    await video.play();
+        showElement(DOM.cameraLiveIndicator);
 
-    cameraPlaceholder.hidden = true;
-    cameraError.hidden = true;
+        setCameraStatus("CAMERA ACTIVE");
 
-    cameraStatus.textContent = "Connected";
+        setText(
+            DOM.cameraPreviewMode,
+            APP_STATE.cameraFacingMode === "user"
+                ? "FRONT CAMERA"
+                : "BACK CAMERA"
+        );
 
-    resizeCanvas();
+        setDisabled(DOM.cameraStopButton, false);
+
+        await initializeCameraDevices();
+
+        updatePrivacyIndicator();
+
+        showNotification("Camera started successfully.");
+
+        startLiveClock();
+
+    } catch (error) {
+
+        console.error("Camera startup error:", error);
+
+        APP_STATE.cameraActive = false;
+
+        APP_STATE.cameraStream = null;
+
+        setCameraStatus("CAMERA ERROR");
+
+        showNotification(getCameraErrorMessage(error));
+
+    } finally {
+
+        APP_STATE.cameraStarting = false;
+
+        setDisabled(DOM.cameraStartButton, false);
+
+    }
 
 }
 
 
-/* ============================================
-   9. CAMERA CLEANUP
-   ============================================ */
+/* =====================================================
+   13. STOP CAMERA
+===================================================== */
 
 function stopCamera() {
 
-    if (state.cameraStream) {
+    if (APP_STATE.cameraStream) {
 
-        state.cameraStream
-            .getTracks()
-            .forEach(track => track.stop());
+        APP_STATE.cameraStream.getTracks().forEach(track => {
 
-        state.cameraStream = null;
+            track.stop();
+
+        });
+
     }
 
-    video.pause();
-    video.srcObject = null;
+    APP_STATE.cameraStream = null;
 
-    cameraPlaceholder.hidden = false;
+    APP_STATE.cameraActive = false;
 
-    cameraStatus.textContent = "Not Connected";
+    if (DOM.localVideo) {
 
-    clearCanvas();
+        DOM.localVideo.pause();
+
+        DOM.localVideo.srcObject = null;
+
+    }
+
+    showElement(DOM.cameraPlaceholder);
+
+    hideElement(DOM.cameraLiveIndicator);
+
+    setCameraStatus("CAMERA OFFLINE");
+
+    setText(DOM.cameraPreviewMode, "CAMERA NOT SELECTED");
+
+    setDisabled(DOM.cameraStopButton, true);
+
+    updatePrivacyIndicator();
+
+    showNotification("Camera stopped.");
+
 }
 
 
-/* ============================================
-   10. CANVAS MANAGEMENT
-   ============================================ */
+/* =====================================================
+   14. CAMERA DEVICE SELECTION
+===================================================== */
 
-function resizeCanvas() {
+async function changeCameraDevice() {
 
-    if (!video.videoWidth || !video.videoHeight) {
-        return;
-    }
+    if (!DOM.cameraSelect) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-}
+    const selectedId = DOM.cameraSelect.value;
 
-function clearCanvas() {
+    APP_STATE.selectedCameraId = selectedId || null;
 
-    ctx.clearRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-}
-
-
-/* ============================================
-   11. POSE DETECTION
-   ============================================ */
-
-function isLandmarkVisible(landmark) {
-
-    return (
-        landmark &&
-        typeof landmark.visibility === "number" &&
-        landmark.visibility >= CONFIG.minimumVisibility
-    );
-}
-
-function getVisiblePose(landmarks) {
-
-    if (!landmarks || landmarks.length < 33) {
-        return false;
-    }
-
-    const requiredPoints = [
-        11, 12,
-        15, 16,
-        23, 24,
-        27, 28
-    ];
-
-    return requiredPoints.every(index =>
-        isLandmarkVisible(landmarks[index])
-    );
-}
-
-function drawPose(landmarks) {
-
-    if (!state.drawingUtils || !landmarks) {
-        return;
-    }
-
-    clearCanvas();
-
-    state.drawingUtils.drawConnectors(
-        landmarks,
-        PoseLandmarker.POSE_CONNECTIONS,
-        {
-            color: "#00E5B0",
-            lineWidth: 3
-        }
-    );
-
-    state.drawingUtils.drawLandmarks(
-        landmarks,
-        {
-            color: "#FFFFFF",
-            fillColor: "#00B894",
-            lineWidth: 1,
-            radius: 4
-        }
-    );
-}
-
-
-/* ============================================
-   12. LANDMARK HELPERS
-   ============================================ */
-
-function midpoint(pointA, pointB) {
-
-    return {
-        x: (pointA.x + pointB.x) / 2,
-        y: (pointA.y + pointB.y) / 2
-    };
-}
-
-function distance(pointA, pointB) {
-
-    return Math.sqrt(
-        Math.pow(pointA.x - pointB.x, 2) +
-        Math.pow(pointA.y - pointB.y, 2)
-    );
-}
-
-function getBodyMeasurements(landmarks) {
-
-    const leftShoulder = landmarks[11];
-    const rightShoulder = landmarks[12];
-
-    const leftWrist = landmarks[15];
-    const rightWrist = landmarks[16];
-
-    const leftHip = landmarks[23];
-    const rightHip = landmarks[24];
-
-    const leftAnkle = landmarks[27];
-    const rightAnkle = landmarks[28];
-
-    return {
-
-        shoulderCenter: midpoint(
-            leftShoulder,
-            rightShoulder
-        ),
-
-        hipCenter: midpoint(
-            leftHip,
-            rightHip
-        ),
-
-        ankleCenter: midpoint(
-            leftAnkle,
-            rightAnkle
-        ),
-
-        leftWrist,
-        rightWrist,
-
-        leftAnkle,
-        rightAnkle,
-
-        shoulderWidth: distance(
-            leftShoulder,
-            rightShoulder
-        ),
-
-        ankleDistance: distance(
-            leftAnkle,
-            rightAnkle
-        )
-    };
-}
-
-
-/* ============================================
-   13. JUMPING JACKS DETECTION
-   ============================================ */
-
-function detectJumpingJacks(landmarks, now) {
-
-    const body = getBodyMeasurements(landmarks);
-
-    const settings = CONFIG.jumpingJacks;
-
-    const wristsAboveHead =
-        body.leftWrist.y <
-            body.shoulderCenter.y -
-            settings.openWristMargin &&
-
-        body.rightWrist.y <
-            body.shoulderCenter.y -
-            settings.openWristMargin;
-
-    const wristsNearBody =
-        body.leftWrist.y >
-            body.shoulderCenter.y +
-            settings.closedWristMargin &&
-
-        body.rightWrist.y >
-            body.shoulderCenter.y +
-            settings.closedWristMargin;
-
-    const legsOpen =
-        body.ankleDistance >
-        settings.openLegDistance;
-
-    const legsClosed =
-        body.ankleDistance <
-        settings.closedLegDistance;
-
-    const isOpen =
-        wristsAboveHead && legsOpen;
-
-    const isClosed =
-        wristsNearBody && legsClosed;
-
-    if (state.exercisePhase === "ready") {
-
-        if (isOpen) {
-            state.exercisePhase = "open";
-        }
-
-        return;
-    }
-
-    if (state.exercisePhase === "open") {
-
-        if (isClosed) {
-
-            state.totalCount++;
-
-            state.exercisePhase = "ready";
-
-            updateCounters();
-
-            updateStatus(
-                "Jumping Jacks: " +
-                state.totalCount +
-                " completed."
-            );
-        }
-    }
-}
-
-
-/* ============================================
-   14. JUMP ROPE DETECTION
-   ============================================ */
-
-function detectJumpRope(landmarks, now) {
-
-    const body = getBodyMeasurements(landmarks);
-
-    const hipHeight = body.hipCenter.y;
-
-    const settings = CONFIG.jumpRope;
-
-    if (state.jumpRopeBaseline === null) {
-
-        state.jumpRopeBaselineSamples.push(hipHeight);
-
-        if (
-            state.jumpRopeBaselineSamples.length >=
-            settings.baselineSamples
-        ) {
-
-            const samples =
-                state.jumpRopeBaselineSamples;
-
-            state.jumpRopeBaseline =
-                samples.reduce(
-                    (sum, value) => sum + value,
-                    0
-                ) / samples.length;
-
-            state.exercisePhase = "ready";
-
-            updateStatus(
-                "Jump Rope baseline established. Start jumping."
-            );
-        }
-
-        return;
-    }
-
-    const verticalMovement =
-        state.jumpRopeBaseline - hipHeight;
-
-    if (!state.jumpRopeAirborne) {
-
-        if (
-            verticalMovement >
-            settings.jumpThreshold
-        ) {
-
-            state.jumpRopeAirborne = true;
-
-            state.jumpRopePeak = now;
-
-            state.exercisePhase = "airborne";
-        }
-
-        return;
-    }
-
-    if (verticalMovement > settings.jumpThreshold) {
-
-        state.jumpRopePeak = now;
-
-        return;
-    }
-
-    const jumpDuration =
-        now - state.jumpRopePeak;
-
-    const hasLanded =
-        verticalMovement <
-        settings.landingThreshold;
-
-    if (hasLanded) {
-
-        state.jumpRopeAirborne = false;
-
-        state.exercisePhase = "ready";
-
-        const validDuration =
-            jumpDuration >= settings.minimumJumpDuration &&
-            jumpDuration <= settings.maximumJumpDuration;
-
-        const debouncePassed =
-            now - state.jumpRopeLastCountTime >=
-            settings.debounceTime;
-
-        if (validDuration && debouncePassed) {
-
-            state.totalCount++;
-
-            state.jumpRopeLastCountTime = now;
-
-            updateCounters();
-
-            updateStatus(
-                "Jump Rope: " +
-                state.totalCount +
-                " completed."
-            );
-        }
-
-        // Gradually adapt the baseline while grounded.
-        state.jumpRopeBaseline =
-            state.jumpRopeBaseline * 0.95 +
-            hipHeight * 0.05;
-    }
-}
-
-
-/* ============================================
-   15. EXERCISE PROCESSING
-   ============================================ */
-
-function processExercise(landmarks, now) {
-
-    if (state.selectedExercise === "jumping-jacks") {
-
-        detectJumpingJacks(landmarks, now);
-
-    } else if (state.selectedExercise === "jump-rope") {
-
-        detectJumpRope(landmarks, now);
-
-    }
-}
-
-
-/* ============================================
-   16. MAIN AI TRACKING LOOP
-   ============================================ */
-
-function trackingLoop() {
-
-    if (!state.isRunning) {
-        return;
-    }
-
-    if (
-        video.readyState >= 2 &&
-        video.currentTime !== state.lastVideoTime
-    ) {
-
-        state.lastVideoTime = video.currentTime;
-
-        const now = performance.now();
-
-        try {
-
-            const results =
-                state.poseLandmarker.detectForVideo(
-                    video,
-                    now
-                );
-
-            if (
-                results.landmarks &&
-                results.landmarks.length > 0
-            ) {
-
-                const landmarks =
-                    results.landmarks[0];
-
-                if (getVisiblePose(landmarks)) {
-
-                    drawPose(landmarks);
-
-                    updateBodyStatus("Body Detected");
-
-                    processExercise(
-                        landmarks,
-                        now
-                    );
-
-                    state.previousPose = landmarks;
-
-                } else {
-
-                    clearCanvas();
-
-                    updateBodyStatus(
-                        "Position Full Body in Camera"
-                    );
-                }
-
-            } else {
-
-                clearCanvas();
-
-                updateBodyStatus("No Body Detected");
-            }
-
-            state.lastDetectionTime = now;
-
-        } catch (error) {
-
-            console.error(
-                "AI tracking error:",
-                error
-            );
-
-            if (!state.processingErrorShown) {
-
-                state.processingErrorShown = true;
-
-                updateStatus(
-                    "AI tracking encountered an error."
-                );
-            }
-        }
-    }
-
-    state.animationFrameId =
-        requestAnimationFrame(trackingLoop);
-}
-
-
-/* ============================================
-   17. WORKOUT TIMER
-   ============================================ */
-
-function startTimer() {
-
-    state.startTime = Date.now();
-
-    state.elapsedSeconds = 0;
-
-    updateDuration();
-
-    state.timerInterval = setInterval(() => {
-
-        if (!state.isRunning) {
-            return;
-        }
-
-        state.elapsedSeconds = Math.floor(
-            (Date.now() - state.startTime) / 1000
-        );
-
-        updateDuration();
-
-    }, 1000);
-}
-
-function stopTimer() {
-
-    if (state.timerInterval) {
-
-        clearInterval(state.timerInterval);
-
-        state.timerInterval = null;
-    }
-
-    if (state.startTime) {
-
-        state.elapsedSeconds = Math.floor(
-            (Date.now() - state.startTime) / 1000
-        );
-
-        updateDuration();
-    }
-}
-
-
-/* ============================================
-   18. START WORKOUT
-   ============================================ */
-
-async function startWorkout() {
-
-    if (state.isRunning || state.isStarting) {
-        return;
-    }
-
-    state.isStarting = true;
-
-    startButton.disabled = true;
-    stopButton.disabled = true;
-
-    resultsSection.hidden = true;
-
-    hideCameraError();
-
-    resetWorkoutData();
-
-    updateStatus("Initializing camera and AI...");
-
-    updateSystemStatus(
-        "Initializing",
-        "#f1c40f"
-    );
-
-    updateCameraStatus("Connecting...");
-    updateAIStatus("Loading...");
-    updateBodyStatus("Waiting");
-
-    try {
-
-        await startCamera();
-
-        await initializeAI();
-
-        state.isRunning = true;
-
-        state.isStarting = false;
-
-        startButton.disabled = true;
-        stopButton.disabled = false;
-
-        updateSystemStatus(
-            "System Active",
-            "#00b894"
-        );
-
-        updateAIStatus("Tracking Active");
-
-        updateStatus(
-            "AI is active. Position your full body in the camera."
-        );
-
-        startTimer();
-
-        state.animationFrameId =
-            requestAnimationFrame(trackingLoop);
-
-    } catch (error) {
-
-        console.error(
-            "Workout initialization error:",
-            error
-        );
-
-        state.isRunning = false;
-        state.isStarting = false;
+    if (APP_STATE.cameraActive) {
 
         stopCamera();
 
-        startButton.disabled = false;
-        stopButton.disabled = true;
+        await startCamera();
 
-        updateSystemStatus(
-            "System Error",
-            "#e74c3c"
-        );
-
-        updateAIStatus("Not Started");
-
-        updateBodyStatus("Waiting");
-
-        updateStatus(
-            "Unable to start workout."
-        );
-
-        let message =
-            "Unable to initialize the camera or AI.";
-
-        if (error.name === "NotAllowedError") {
-
-            message =
-                "Camera permission denied. Allow camera access in your browser settings.";
-
-        } else if (error.name === "NotFoundError") {
-
-            message =
-                "No compatible camera was found.";
-
-        } else if (error.name === "NotReadableError") {
-
-            message =
-                "Camera is already being used by another application.";
-
-        } else if (error.name === "NotSupportedError") {
-
-            message =
-                "Your browser does not support the required camera features.";
-
-        } else if (error.message) {
-
-            message = error.message;
-        }
-
-        showCameraError(message);
     }
+
 }
 
 
-/* ============================================
-   19. STOP WORKOUT
-   ============================================ */
+/* =====================================================
+   15. CAMERA FACING MODE
+===================================================== */
 
-function stopWorkout() {
+async function changeCameraFacing() {
 
-    if (!state.isRunning) {
+    if (!DOM.cameraFacing) return;
+
+    APP_STATE.cameraFacingMode = DOM.cameraFacing.value;
+
+    APP_STATE.selectedCameraId = null;
+
+    if (APP_STATE.cameraActive) {
+
+        stopCamera();
+
+        await initializeCameraDevices();
+
+        await startCamera();
+
+    }
+
+}
+
+
+/* =====================================================
+   16. CAMERA TRACK STATE MONITORING
+===================================================== */
+
+function monitorCameraTrack() {
+
+    if (!APP_STATE.cameraStream) return;
+
+    const videoTrack = APP_STATE.cameraStream.getVideoTracks()[0];
+
+    if (!videoTrack) {
+
+        stopCamera();
+
         return;
+
     }
 
-    state.isRunning = false;
+    videoTrack.addEventListener("ended", () => {
 
-    if (state.animationFrameId !== null) {
+        APP_STATE.cameraActive = false;
 
-        cancelAnimationFrame(
-            state.animationFrameId
-        );
+        APP_STATE.cameraStream = null;
 
-        state.animationFrameId = null;
-    }
+        showElement(DOM.cameraPlaceholder);
 
-    stopTimer();
+        hideElement(DOM.cameraLiveIndicator);
 
-    // An unfinished movement is counted separately.
-    if (
-        state.selectedExercise === "jumping-jacks" &&
-        state.exercisePhase === "open"
-    ) {
+        setCameraStatus("CAMERA INTERRUPTED");
 
-        state.incompleteCount++;
+        setDisabled(DOM.cameraStopButton, true);
 
-    } else if (
-        state.selectedExercise === "jump-rope" &&
-        state.jumpRopeAirborne
-    ) {
+        updatePrivacyIndicator();
 
-        state.incompleteCount++;
-    }
+        showNotification("Camera stream has ended.");
 
-    stopCamera();
-
-    updateCounters();
-
-    startButton.disabled = false;
-    stopButton.disabled = true;
-
-    updateSystemStatus(
-        "System Ready",
-        "#00b894"
-    );
-
-    updateAIStatus("Stopped");
-
-    updateBodyStatus("Waiting");
-
-    updateStatus(
-        "Workout completed. Your results are ready."
-    );
-
-    showWorkoutResults();
-}
-
-
-/* ============================================
-   20. WORKOUT RESULTS
-   ============================================ */
-
-function showWorkoutResults() {
-
-    const exerciseName =
-        state.selectedExercise === "jumping-jacks"
-            ? "Jumping Jacks"
-            : "Jump Rope";
-
-    resultExercise.textContent = exerciseName;
-
-    resultTotal.textContent =
-        state.totalCount;
-
-    resultIncomplete.textContent =
-        state.incompleteCount;
-
-    resultDuration.textContent =
-        formatTime(state.elapsedSeconds);
-
-    resultsSection.hidden = false;
-
-    resultsSection.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest"
     });
+
 }
 
 
-/* ============================================
-   21. CAMERA SELECTION CHANGES
-   ============================================ */
+/* =====================================================
+   17. PRIVACY INDICATOR FOUNDATION
+===================================================== */
 
-cameraSelect.addEventListener("change", async () => {
+function updatePrivacyIndicator() {
 
-    if (!state.isRunning) {
-        return;
+    const indicator = document.getElementById("privacyIndicator");
+
+    if (!indicator) return;
+
+    if (APP_STATE.cameraActive) {
+
+        setText(indicator, "ACTIVE");
+
+        indicator.classList.add("active");
+
+    } else {
+
+        setText(indicator, "OFF");
+
+        indicator.classList.remove("active");
+
     }
 
-    updateStatus(
-        "Switching camera..."
-    );
+}
 
-    if (state.animationFrameId !== null) {
 
-        cancelAnimationFrame(
-            state.animationFrameId
-        );
+/* =====================================================
+   18. APPLICATION EVENT LISTENERS
+===================================================== */
 
-        state.animationFrameId = null;
-    }
+function registerCoreEvents() {
 
-    try {
+    // Dashboard navigation
+
+    DOM.startSurveillance?.addEventListener("click", () => {
+
+        openCameraWorkspace();
+
+    });
+
+
+    DOM.liveMonitoring?.addEventListener("click", () => {
+
+        openViewerWorkspace();
+
+    });
+
+
+    // Camera navigation
+
+    DOM.cameraBackButton?.addEventListener("click", () => {
+
+        if (APP_STATE.cameraActive) {
+
+            showNotification(
+                "Stop the camera before returning to dashboard."
+            );
+
+            return;
+
+        }
+
+        openDashboard();
+
+    });
+
+
+    DOM.viewerBackButton?.addEventListener("click", () => {
+
+        openDashboard();
+
+    });
+
+
+    // Camera actions
+
+    DOM.cameraStartButton?.addEventListener("click", () => {
+
+        startCamera().then(() => {
+
+            if (APP_STATE.cameraActive) {
+
+                monitorCameraTrack();
+
+            }
+
+        });
+
+    });
+
+
+    DOM.cameraStopButton?.addEventListener("click", () => {
 
         stopCamera();
 
-        await startCamera();
+    });
 
-        state.lastVideoTime = -1;
 
-        state.animationFrameId =
-            requestAnimationFrame(trackingLoop);
+    // Camera selection
 
-        updateStatus(
-            "Camera switched successfully. Continue your workout."
+    DOM.cameraSelect?.addEventListener("change", () => {
+
+        changeCameraDevice();
+
+    });
+
+
+    DOM.cameraFacing?.addEventListener("change", () => {
+
+        changeCameraFacing();
+
+    });
+
+
+    // Viewer connection will be implemented later.
+
+    DOM.connectViewerButton?.addEventListener("click", () => {
+
+        showNotification(
+            "Connection service will be configured in a later development stage."
         );
 
-    } catch (error) {
+    });
 
-        console.error(
-            "Camera switching error:",
-            error
+
+    DOM.disconnectViewerButton?.addEventListener("click", () => {
+
+        showNotification(
+            "No active connection to disconnect."
         );
 
-        stopWorkout();
+    });
 
-        showCameraError(
-            "Unable to switch camera. Please check camera permissions and try again."
-        );
-    }
-});
+}
 
 
-/* ============================================
-   22. BUTTON EVENTS
-   ============================================ */
-
-startButton.addEventListener(
-    "click",
-    startWorkout
-);
-
-stopButton.addEventListener(
-    "click",
-    stopWorkout
-);
-
-
-/* ============================================
-   23. PAGE INITIALIZATION
-   ============================================ */
+/* =====================================================
+   19. APPLICATION INITIALIZATION
+===================================================== */
 
 function initializeApplication() {
 
-    resetWorkoutData();
-
-    startButton.disabled = false;
-    stopButton.disabled = true;
-
-    cameraPlaceholder.hidden = false;
-
-    cameraStatus.textContent = "Not Connected";
-    aiStatus.textContent = "Not Started";
-    bodyStatus.textContent = "Waiting";
-
-    updateSystemStatus(
-        "System Ready",
-        "#00b894"
+    console.info(
+        `${APP_CONFIG.name} v${APP_CONFIG.version} initializing...`
     );
 
-    updateStatus(
-        "Select an exercise and press START."
-    );
+    registerCoreEvents();
 
-    console.log(
-        "ASP AI Movement Counter initialized."
-    );
+    openDashboard();
+
+    setSystemStatus("SYSTEM READY");
+
+    hideElement(DOM.notificationContainer);
+
+    setDisabled(DOM.cameraStopButton, true);
+
+    setDisabled(DOM.disconnectViewerButton, true);
+
+    console.info("Application core initialized.");
+
 }
 
-initializeApplication();
+
+/* =====================================================
+   20. START APPLICATION
+===================================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    initializeApplication();
+
+});
 
 
-/* ============================================
-   END OF ASP AI MOVEMENT COUNTER
-   ============================================ */
+/* =====================================================
+   END OF PART 01
+===================================================== */
+
+/* =====================================================
+   ASP SECURE VISION
+   JAVASCRIPT - PART 02
+
+   MONITORING INTERFACE & DISPLAY MANAGEMENT
+===================================================== */
+
+
+/* =====================================================
+   21. MONITORING DOM REFERENCES
+===================================================== */
+
+const MONITOR_DOM = {
+
+    sidebar: document.getElementById("monitoringSidebar"),
+
+    sidebarToggle: document.getElementById("sidebarToggle"),
+
+    sidebarReopen: document.getElementById("sidebarReopenButton"),
+
+    cleanMode: document.getElementById("cleanModeButton"),
+
+    fullscreen: document.getElementById("fullscreenButton"),
+
+    fitMode: document.getElementById("fitModeSelect"),
+
+    nightMode: document.getElementById("nightModeButton"),
+
+    autoReconnect: document.getElementById("autoReconnectToggle"),
+
+    connectionStatus: document.getElementById("connectionStatus"),
+
+    connectionStatusDot: document.getElementById("connectionStatusDot"),
+
+    connectionTimer: document.getElementById("connectionTimer"),
+
+    connectionType: document.getElementById("connectionType"),
+
+    cameraMode: document.getElementById("cameraModeValue"),
+
+    fps: document.getElementById("fpsValue"),
+
+    battery: document.getElementById("batteryValue"),
+
+    city: document.getElementById("cityValue"),
+
+    dateTime: document.getElementById("liveDateTime"),
+
+    viewerLiveIndicator: document.getElementById("viewerLiveIndicator")
+
+};
+
+
+/* =====================================================
+   22. SIDEBAR VISIBILITY
+===================================================== */
+
+function openMonitoringSidebar() {
+
+    if (!MONITOR_DOM.sidebar) return;
+
+    showElement(MONITOR_DOM.sidebar);
+
+    MONITOR_DOM.sidebar.classList.remove("collapsed");
+
+    APP_STATE.isSidebarCollapsed = false;
+
+    if (MONITOR_DOM.sidebarToggle) {
+
+        MONITOR_DOM.sidebarToggle.setAttribute(
+            "aria-expanded",
+            "true"
+        );
+
+        MONITOR_DOM.sidebarToggle.setAttribute(
+            "aria-label",
+            "Collapse monitoring sidebar"
+        );
+
+    }
+
+    hideElement(MONITOR_DOM.sidebarReopen);
+
+}
+
+
+function collapseMonitoringSidebar() {
+
+    if (!MONITOR_DOM.sidebar) return;
+
+    MONITOR_DOM.sidebar.classList.add("collapsed");
+
+    APP_STATE.isSidebarCollapsed = true;
+
+    if (MONITOR_DOM.sidebarToggle) {
+
+        MONITOR_DOM.sidebarToggle.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+    showElement(MONITOR_DOM.sidebarReopen);
+
+}
+
+
+function toggleMonitoringSidebar() {
+
+    if (APP_STATE.isSidebarCollapsed) {
+
+        openMonitoringSidebar();
+
+    } else {
+
+        collapseMonitoringSidebar();
+
+    }
+
+}
+
+
+/* =====================================================
+   23. CLEAN MODE
+===================================================== */
+
+function setCleanMode(enabled) {
+
+    APP_STATE.isCleanMode = Boolean(enabled);
+
+    if (DOM.appContainer) {
+
+        DOM.appContainer.classList.toggle(
+            "clean-mode",
+            APP_STATE.isCleanMode
+        );
+
+    }
+
+    if (MONITOR_DOM.cleanMode) {
+
+        MONITOR_DOM.cleanMode.setAttribute(
+            "aria-checked",
+            String(APP_STATE.isCleanMode)
+        );
+
+    }
+
+    /*
+       Clean Mode affects only interface visibility.
+       It does not stop camera streaming.
+       It does not activate fullscreen.
+    */
+
+    showNotification(
+
+        APP_STATE.isCleanMode
+            ? "Clean Mode enabled."
+            : "Clean Mode disabled."
+
+    );
+
+}
+
+
+/* =====================================================
+   24. FULLSCREEN MANAGEMENT
+===================================================== */
+
+async function toggleFullscreen() {
+
+    try {
+
+        if (!document.fullscreenElement) {
+
+            if (!DOM.appContainer?.requestFullscreen) {
+
+                showNotification(
+                    "Fullscreen is not supported by this browser."
+                );
+
+                return;
+
+            }
+
+            await DOM.appContainer.requestFullscreen();
+
+        } else {
+
+            await document.exitFullscreen();
+
+        }
+
+    } catch (error) {
+
+        console.error("Fullscreen error:", error);
+
+        showNotification(
+            "Unable to change fullscreen mode."
+        );
+
+    }
+
+}
+
+
+function updateFullscreenButton() {
+
+    if (!MONITOR_DOM.fullscreen) return;
+
+    setText(
+
+        MONITOR_DOM.fullscreen,
+
+        document.fullscreenElement
+            ? "Exit Fullscreen"
+            : "Fullscreen"
+
+    );
+
+}
+
+
+/* =====================================================
+   25. VIDEO FIT MODE
+===================================================== */
+
+function setVideoFitMode(mode) {
+
+    if (!["contain", "cover"].includes(mode)) {
+
+        mode = "contain";
+
+    }
+
+    if (DOM.remoteVideo) {
+
+        DOM.remoteVideo.style.objectFit = mode;
+
+    }
+
+    if (DOM.localVideo) {
+
+        DOM.localVideo.style.objectFit = mode;
+
+    }
+
+    if (MONITOR_DOM.fitMode) {
+
+        MONITOR_DOM.fitMode.value = mode;
+
+    }
+
+    /*
+       Contain:
+       Complete video remains visible.
+
+       Cover:
+       Video fills the available display area.
+       Some edges may be cropped.
+    */
+
+}
+
+
+/* =====================================================
+   26. NIGHT MODE
+===================================================== */
+
+function setNightMode(enabled) {
+
+    APP_STATE.isNightMode = Boolean(enabled);
+
+    if (DOM.appContainer) {
+
+        DOM.appContainer.classList.toggle(
+            "night-mode",
+            APP_STATE.isNightMode
+        );
+
+    }
+
+    if (MONITOR_DOM.nightMode) {
+
+        MONITOR_DOM.nightMode.setAttribute(
+            "aria-checked",
+            String(APP_STATE.isNightMode)
+        );
+
+    }
+
+    showNotification(
+
+        APP_STATE.isNightMode
+            ? "Night Mode enabled."
+            : "Night Mode disabled."
+
+    );
+
+}
+
+
+/* =====================================================
+   27. AUTO RECONNECT SETTING
+===================================================== */
+
+function setAutoReconnect(enabled) {
+
+    APP_STATE.isAutoReconnectEnabled = Boolean(enabled);
+
+    if (MONITOR_DOM.autoReconnect) {
+
+        MONITOR_DOM.autoReconnect.setAttribute(
+            "aria-checked",
+            String(APP_STATE.isAutoReconnectEnabled)
+        );
+
+    }
+
+    /*
+       This setting only stores the user's preference.
+       Actual controlled reconnection logic will be
+       implemented after the signaling system exists.
+    */
+
+    showNotification(
+
+        APP_STATE.isAutoReconnectEnabled
+            ? "Auto Reconnect preference enabled."
+            : "Auto Reconnect preference disabled."
+
+    );
+
+}
+
+
+/* =====================================================
+   28. LIVE DATE & TIME
+===================================================== */
+
+function updateLiveDateTime() {
+
+    if (!MONITOR_DOM.dateTime) return;
+
+    const now = new Date();
+
+    const formatted = new Intl.DateTimeFormat(
+        undefined,
+        {
+
+            year: "numeric",
+
+            month: "short",
+
+            day: "2-digit",
+
+            hour: "2-digit",
+
+            minute: "2-digit",
+
+            second: "2-digit",
+
+            hour12: true
+
+        }
+    ).format(now);
+
+    setText(MONITOR_DOM.dateTime, formatted);
+
+}
+
+
+function startLiveClock() {
+
+    if (APP_STATE.clockInterval) {
+
+        clearInterval(APP_STATE.clockInterval);
+
+    }
+
+    updateLiveDateTime();
+
+    APP_STATE.clockInterval = setInterval(() => {
+
+        updateLiveDateTime();
+
+    }, 1000);
+
+}
+
+
+function stopLiveClock() {
+
+    if (APP_STATE.clockInterval) {
+
+        clearInterval(APP_STATE.clockInterval);
+
+        APP_STATE.clockInterval = null;
+
+    }
+
+}
+
+
+/* =====================================================
+   29. CONNECTION DURATION
+===================================================== */
+
+function formatDuration(totalSeconds) {
+
+    const hours = Math.floor(totalSeconds / 3600);
+
+    const minutes = Math.floor(
+        (totalSeconds % 3600) / 60
+    );
+
+    const seconds = totalSeconds % 60;
+
+    return [
+
+        String(hours).padStart(2, "0"),
+
+        String(minutes).padStart(2, "0"),
+
+        String(seconds).padStart(2, "0")
+
+    ].join(":");
+
+}
+
+
+function updateConnectionDuration() {
+
+    if (!APP_STATE.connectionStartedAt) {
+
+        setText(
+            MONITOR_DOM.connectionTimer,
+            "00:00:00"
+        );
+
+        return;
+
+    }
+
+    const elapsed = Math.floor(
+
+        (Date.now() - APP_STATE.connectionStartedAt) / 1000
+
+    );
+
+    setText(
+
+        MONITOR_DOM.connectionTimer,
+
+        formatDuration(elapsed)
+
+    );
+
+}
+
+
+function startConnectionDuration() {
+
+    stopConnectionDuration();
+
+    APP_STATE.connectionStartedAt = Date.now();
+
+    updateConnectionDuration();
+
+    APP_STATE.connectionTimerInterval = setInterval(() => {
+
+        updateConnectionDuration();
+
+    }, 1000);
+
+}
+
+
+function stopConnectionDuration() {
+
+    if (APP_STATE.connectionTimerInterval) {
+
+        clearInterval(APP_STATE.connectionTimerInterval);
+
+        APP_STATE.connectionTimerInterval = null;
+
+    }
+
+    APP_STATE.connectionStartedAt = null;
+
+    updateConnectionDuration();
+
+}
+
+
+/* =====================================================
+   30. CONNECTION STATUS DISPLAY
+===================================================== */
+
+function updateConnectionStatus(status) {
+
+    if (!MONITOR_DOM.connectionStatus) return;
+
+    const allowedStatuses = [
+
+        "DISCONNECTED",
+
+        "CONNECTING",
+
+        "CONNECTED",
+
+        "RECONNECTING",
+
+        "FAILED"
+
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+
+        return;
+
+    }
+
+    setText(
+        MONITOR_DOM.connectionStatus,
+        status
+    );
+
+    setText(
+        MONITOR_DOM.connectionType,
+        status === "CONNECTED"
+            ? "WEBRTC"
+            : "NOT CONNECTED"
+    );
+
+    if (MONITOR_DOM.connectionStatusDot) {
+
+        MONITOR_DOM.connectionStatusDot.dataset.status = status;
+
+    }
+
+    if (status === "CONNECTED") {
+
+        startConnectionDuration();
+
+        showElement(MONITOR_DOM.viewerLiveIndicator);
+
+    } else {
+
+        stopConnectionDuration();
+
+        hideElement(MONITOR_DOM.viewerLiveIndicator);
+
+    }
+
+}
+
+
+/* =====================================================
+   31. CAMERA MODE INFORMATION
+===================================================== */
+
+function updateCameraModeInformation() {
+
+    if (!MONITOR_DOM.cameraMode) return;
+
+    if (!APP_STATE.cameraActive) {
+
+        setText(MONITOR_DOM.cameraMode, "UNKNOWN");
+
+        return;
+
+    }
+
+    const track = APP_STATE.cameraStream
+        ?.getVideoTracks()[0];
+
+    if (!track) {
+
+        setText(MONITOR_DOM.cameraMode, "UNKNOWN");
+
+        return;
+
+    }
+
+    const settings = track.getSettings();
+
+    let mode = "CAMERA";
+
+    if (settings.facingMode === "user") {
+
+        mode = "FRONT CAMERA";
+
+    } else if (settings.facingMode === "environment") {
+
+        mode = "BACK CAMERA";
+
+    } else if (APP_STATE.cameraFacingMode === "user") {
+
+        mode = "FRONT CAMERA";
+
+    } else if (APP_STATE.cameraFacingMode === "environment") {
+
+        mode = "BACK CAMERA";
+
+    }
+
+    setText(MONITOR_DOM.cameraMode, mode);
+
+}
+
+
+/* =====================================================
+   32. CAMERA BATTERY INFORMATION
+===================================================== */
+
+async function updateCameraBatteryInformation() {
+
+    if (!MONITOR_DOM.battery) return;
+
+    /*
+       Standard browsers generally do not expose
+       camera-device battery through a reliable API.
+
+       Do not display invented battery percentages.
+    */
+
+    setText(
+        MONITOR_DOM.battery,
+        "UNAVAILABLE"
+    );
+
+}
+
+
+/* =====================================================
+   33. LOCATION INFORMATION
+===================================================== */
+
+function updateLocationInformation() {
+
+    if (!MONITOR_DOM.city) return;
+
+    /*
+       No location is inferred from timezone,
+       IP address or browser language.
+
+       A city name requires a reliable location
+       permission workflow and reverse geocoding.
+    */
+
+    setText(
+        MONITOR_DOM.city,
+        "UNAVAILABLE"
+    );
+
+}
+
+
+/* =====================================================
+   34. FPS MONITORING FOUNDATION
+===================================================== */
+
+function updateFPSInformation(fps) {
+
+    if (!MONITOR_DOM.fps) return;
+
+    if (
+
+        typeof fps !== "number" ||
+
+        !Number.isFinite(fps) ||
+
+        fps < 0
+
+    ) {
+
+        setText(MONITOR_DOM.fps, "--");
+
+        return;
+
+    }
+
+    setText(
+        MONITOR_DOM.fps,
+        `${Math.round(fps)} FPS`
+    );
+
+}
+
+
+/* =====================================================
+   35. LIVE DEVICE INFORMATION REFRESH
+===================================================== */
+
+function refreshMonitoringInformation() {
+
+    updateLiveDateTime();
+
+    updateCameraModeInformation();
+
+    updateCameraBatteryInformation();
+
+    updateLocationInformation();
+
+}
+
+
+function startMonitoringInformationRefresh() {
+
+    if (APP_STATE.statsInterval) {
+
+        clearInterval(APP_STATE.statsInterval);
+
+    }
+
+    refreshMonitoringInformation();
+
+    APP_STATE.statsInterval = setInterval(() => {
+
+        refreshMonitoringInformation();
+
+    }, 2000);
+
+}
+
+
+function stopMonitoringInformationRefresh() {
+
+    if (APP_STATE.statsInterval) {
+
+        clearInterval(APP_STATE.statsInterval);
+
+        APP_STATE.statsInterval = null;
+
+    }
+
+}
+
+
+/* =====================================================
+   36. MONITORING CONTROL EVENT LISTENERS
+===================================================== */
+
+function registerMonitoringEvents() {
+
+    MONITOR_DOM.sidebarToggle?.addEventListener(
+        "click",
+        toggleMonitoringSidebar
+    );
+
+
+    MONITOR_DOM.sidebarReopen?.addEventListener(
+        "click",
+        openMonitoringSidebar
+    );
+
+
+    MONITOR_DOM.cleanMode?.addEventListener(
+        "click",
+        () => {
+
+            setCleanMode(!APP_STATE.isCleanMode);
+
+        }
+    );
+
+
+    MONITOR_DOM.fullscreen?.addEventListener(
+        "click",
+        toggleFullscreen
+    );
+
+
+    MONITOR_DOM.fitMode?.addEventListener(
+        "change",
+        () => {
+
+            setVideoFitMode(
+                MONITOR_DOM.fitMode.value
+            );
+
+        }
+    );
+
+
+    MONITOR_DOM.nightMode?.addEventListener(
+        "click",
+        () => {
+
+            setNightMode(!APP_STATE.isNightMode);
+
+        }
+    );
+
+
+    MONITOR_DOM.autoReconnect?.addEventListener(
+        "click",
+        () => {
+
+            setAutoReconnect(
+                !APP_STATE.isAutoReconnectEnabled
+            );
+
+        }
+    );
+
+
+    document.addEventListener(
+        "fullscreenchange",
+        updateFullscreenButton
+    );
+
+}
+
+
+/* =====================================================
+   37. MONITORING INITIALIZATION
+===================================================== */
+
+function initializeMonitoringInterface() {
+
+    registerMonitoringEvents();
+
+    setVideoFitMode("contain");
+
+    updateConnectionStatus("DISCONNECTED");
+
+    updateFPSInformation(NaN);
+
+    updateCameraBatteryInformation();
+
+    updateLocationInformation();
+
+    startMonitoringInformationRefresh();
+
+    console.info(
+        "Monitoring interface initialized."
+    );
+
+}
+
+
+/* =====================================================
+   38. EXTEND APPLICATION INITIALIZATION
+===================================================== */
+
+const originalInitializeApplication = initializeApplication;
+
+initializeApplication = function () {
+
+    originalInitializeApplication();
+
+    initializeMonitoringInterface();
+
+};
+
+
+/* =====================================================
+   END OF PART 02
+===================================================== */
+
+/* =====================================================
+   ASP SECURE VISION
+   JAVASCRIPT - PART 03
+
+   WEBRTC CONNECTION ENGINE
+===================================================== */
+
+
+/* =====================================================
+   39. WEBRTC CONFIGURATION
+===================================================== */
+
+const WEBRTC_CONFIG = Object.freeze({
+
+    /*
+       LAN-FIRST CONFIGURATION
+
+       No STUN or TURN servers are configured here.
+       This avoids intentionally routing media through
+       external relay servers.
+
+       Actual connectivity still depends on the LAN,
+       browser support and network restrictions.
+    */
+
+    iceServers: [],
+
+    iceCandidatePoolSize: 0,
+
+    bundlePolicy: "max-bundle",
+
+    rtcpMuxPolicy: "require"
+
+});
+
+
+/* =====================================================
+   40. WEBRTC SUPPORT CHECK
+===================================================== */
+
+function isWebRTCSupported() {
+
+    return typeof window.RTCPeerConnection === "function";
+
+}
+
+
+/* =====================================================
+   41. WEBRTC STATE
+===================================================== */
+
+const RTC_STATE = {
+
+    peer: null,
+
+    role: null,
+
+    remoteStream: null,
+
+    localCandidates: [],
+
+    remoteCandidates: [],
+
+    isMakingOffer: false,
+
+    isPolite: false,
+
+    isConnected: false,
+
+    statsTimer: null,
+
+    lastFramesReceived: 0,
+
+    lastStatsTimestamp: 0,
+
+    currentFPS: null
+
+};
+
+
+/* =====================================================
+   42. CREATE REMOTE VIDEO STREAM
+===================================================== */
+
+function createRemoteVideoStream() {
+
+    RTC_STATE.remoteStream = new MediaStream();
+
+    if (DOM.remoteVideo) {
+
+        DOM.remoteVideo.srcObject = RTC_STATE.remoteStream;
+
+    }
+
+    return RTC_STATE.remoteStream;
+
+}
+
+
+/* =====================================================
+   43. WEBRTC PEER CONNECTION
+===================================================== */
+
+function createPeerConnection(role) {
+
+    if (!isWebRTCSupported()) {
+
+        throw new Error(
+            "WebRTC is not supported by this browser."
+        );
+
+    }
+
+    closePeerConnection();
+
+    RTC_STATE.role = role;
+
+    RTC_STATE.localCandidates = [];
+
+    RTC_STATE.remoteCandidates = [];
+
+    const peer = new RTCPeerConnection(WEBRTC_CONFIG);
+
+    RTC_STATE.peer = peer;
+
+
+    /* ---------------------------------------------
+       ICE CANDIDATE COLLECTION
+    --------------------------------------------- */
+
+    peer.addEventListener("icecandidate", event => {
+
+        if (!event.candidate) {
+
+            return;
+
+        }
+
+        /*
+           Candidates must be transferred through
+           an authenticated signaling service.
+
+           They are not sent to any external service
+           by this handler.
+        */
+
+        RTC_STATE.localCandidates.push(
+            event.candidate
+        );
+
+    });
+
+
+    /* ---------------------------------------------
+       ICE GATHERING STATE
+    --------------------------------------------- */
+
+    peer.addEventListener("icegatheringstatechange", () => {
+
+        console.info(
+            "ICE gathering:",
+            peer.iceGatheringState
+        );
+
+    });
+
+
+    /* ---------------------------------------------
+       ICE CONNECTION STATE
+    --------------------------------------------- */
+
+    peer.addEventListener("iceconnectionstatechange", () => {
+
+        console.info(
+            "ICE connection:",
+            peer.iceConnectionState
+        );
+
+        handleICEConnectionState(
+            peer.iceConnectionState
+        );
+
+    });
+
+
+    /* ---------------------------------------------
+       PEER CONNECTION STATE
+    --------------------------------------------- */
+
+    peer.addEventListener("connectionstatechange", () => {
+
+        console.info(
+            "Peer connection:",
+            peer.connectionState
+        );
+
+        handlePeerConnectionState(
+            peer.connectionState
+        );
+
+    });
+
+
+    /* ---------------------------------------------
+       REMOTE VIDEO TRACK
+    --------------------------------------------- */
+
+    peer.addEventListener("track", event => {
+
+        handleRemoteVideoTrack(event);
+
+    });
+
+
+    console.info(
+        "WebRTC PeerConnection initialized:",
+        role
+    );
+
+    return peer;
+
+}
+
+
+/* =====================================================
+   44. ADD LOCAL VIDEO TRACKS
+===================================================== */
+
+function addLocalVideoTracks(peer) {
+
+    if (!APP_STATE.cameraStream) {
+
+        throw new Error(
+            "Camera stream is not available."
+        );
+
+    }
+
+    if (!peer) {
+
+        throw new Error(
+            "Peer connection is not initialized."
+        );
+
+    }
+
+    const videoTracks =
+        APP_STATE.cameraStream.getVideoTracks();
+
+    if (videoTracks.length === 0) {
+
+        throw new Error(
+            "No video track is available."
+        );
+
+    }
+
+    videoTracks.forEach(track => {
+
+        const alreadyAdded = peer.getSenders().some(sender => {
+
+            return sender.track === track;
+
+        });
+
+        if (!alreadyAdded) {
+
+            peer.addTrack(
+                track,
+                APP_STATE.cameraStream
+            );
+
+        }
+
+    });
+
+}
+
+
+/* =====================================================
+   45. HANDLE REMOTE VIDEO TRACK
+===================================================== */
+
+function handleRemoteVideoTrack(event) {
+
+    if (!event.track || event.track.kind !== "video") {
+
+        return;
+
+    }
+
+    if (!RTC_STATE.remoteStream) {
+
+        createRemoteVideoStream();
+
+    }
+
+    const alreadyExists =
+        RTC_STATE.remoteStream.getTracks().some(track => {
+
+            return track.id === event.track.id;
+
+        });
+
+    if (!alreadyExists) {
+
+        RTC_STATE.remoteStream.addTrack(event.track);
+
+    }
+
+    if (DOM.remoteVideo) {
+
+        DOM.remoteVideo.srcObject = RTC_STATE.remoteStream;
+
+        DOM.remoteVideo.play().catch(error => {
+
+            console.warn(
+                "Remote video playback requires user interaction:",
+                error
+            );
+
+        });
+
+    }
+
+    hideElement(DOM.viewerPlaceholder);
+
+    console.info(
+        "Remote video track received."
+    );
+
+}
+
+
+/* =====================================================
+   46. HANDLE ICE CONNECTION STATE
+===================================================== */
+
+function handleICEConnectionState(state) {
+
+    switch (state) {
+
+        case "checking":
+
+            updateConnectionStatus("CONNECTING");
+
+            break;
+
+
+        case "connected":
+
+        case "completed":
+
+            updateConnectionStatus("CONNECTED");
+
+            break;
+
+
+        case "disconnected":
+
+            updateConnectionStatus("RECONNECTING");
+
+            break;
+
+
+        case "failed":
+
+            updateConnectionStatus("FAILED");
+
+            break;
+
+
+        case "closed":
+
+            updateConnectionStatus("DISCONNECTED");
+
+            break;
+
+    }
+
+}
+
+
+/* =====================================================
+   47. HANDLE PEER CONNECTION STATE
+===================================================== */
+
+function handlePeerConnectionState(state) {
+
+    switch (state) {
+
+        case "connected":
+
+            RTC_STATE.isConnected = true;
+
+            APP_STATE.signalingConnected = true;
+
+            updateConnectionStatus("CONNECTED");
+
+            startFPSMonitoring();
+
+            openMonitoringSidebar();
+
+            break;
+
+
+        case "connecting":
+
+            RTC_STATE.isConnected = false;
+
+            updateConnectionStatus("CONNECTING");
+
+            break;
+
+
+        case "disconnected":
+
+            RTC_STATE.isConnected = false;
+
+            updateConnectionStatus("RECONNECTING");
+
+            stopFPSMonitoring();
+
+            break;
+
+
+        case "failed":
+
+            RTC_STATE.isConnected = false;
+
+            updateConnectionStatus("FAILED");
+
+            stopFPSMonitoring();
+
+            break;
+
+
+        case "closed":
+
+            RTC_STATE.isConnected = false;
+
+            APP_STATE.signalingConnected = false;
+
+            updateConnectionStatus("DISCONNECTED");
+
+            stopFPSMonitoring();
+
+            break;
+
+    }
+
+}
+
+
+/* =====================================================
+   48. ADD REMOTE ICE CANDIDATE
+===================================================== */
+
+async function addRemoteICECandidate(candidate) {
+
+    if (!RTC_STATE.peer) {
+
+        throw new Error(
+            "Peer connection is not initialized."
+        );
+
+    }
+
+    if (!candidate) {
+
+        return;
+
+    }
+
+    try {
+
+        await RTC_STATE.peer.addIceCandidate(candidate);
+
+    } catch (error) {
+
+        console.error(
+            "Unable to add remote ICE candidate:",
+            error
+        );
+
+        throw error;
+
+    }
+
+}
+
+
+/* =====================================================
+   49. CLOSE PEER CONNECTION
+===================================================== */
+
+function closePeerConnection() {
+
+    stopFPSMonitoring();
+
+    if (RTC_STATE.peer) {
+
+        RTC_STATE.peer.ontrack = null;
+
+        RTC_STATE.peer.onicecandidate = null;
+
+        RTC_STATE.peer.close();
+
+    }
+
+    RTC_STATE.peer = null;
+
+    RTC_STATE.remoteStream = null;
+
+    RTC_STATE.localCandidates = [];
+
+    RTC_STATE.remoteCandidates = [];
+
+    RTC_STATE.isConnected = false;
+
+    APP_STATE.signalingConnected = false;
+
+    if (DOM.remoteVideo) {
+
+        DOM.remoteVideo.pause();
+
+        DOM.remoteVideo.srcObject = null;
+
+    }
+
+    showElement(DOM.viewerPlaceholder);
+
+    hideElement(MONITOR_DOM.viewerLiveIndicator);
+
+    updateConnectionStatus("DISCONNECTED");
+
+}
+
+
+/* =====================================================
+   50. CREATE OFFER FOUNDATION
+===================================================== */
+
+async function createWebRTCOffer() {
+
+    if (!RTC_STATE.peer) {
+
+        throw new Error(
+            "Initialize the peer connection first."
+        );
+
+    }
+
+    try {
+
+        RTC_STATE.isMakingOffer = true;
+
+        const offer =
+            await RTC_STATE.peer.createOffer();
+
+        await RTC_STATE.peer.setLocalDescription(offer);
+
+        return RTC_STATE.peer.localDescription;
+
+    } finally {
+
+        RTC_STATE.isMakingOffer = false;
+
+    }
+
+}
+
+
+/* =====================================================
+   51. ACCEPT REMOTE OFFER
+===================================================== */
+
+async function acceptWebRTCOffer(offer) {
+
+    if (!RTC_STATE.peer) {
+
+        throw new Error(
+            "Initialize the peer connection first."
+        );
+
+    }
+
+    if (!offer || !offer.type || !offer.sdp) {
+
+        throw new Error(
+            "Invalid WebRTC offer."
+        );
+
+    }
+
+    await RTC_STATE.peer.setRemoteDescription(offer);
+
+    const answer =
+        await RTC_STATE.peer.createAnswer();
+
+    await RTC_STATE.peer.setLocalDescription(answer);
+
+    return RTC_STATE.peer.localDescription;
+
+}
+
+
+/* =====================================================
+   52. ACCEPT REMOTE ANSWER
+===================================================== */
+
+async function acceptWebRTCAnswer(answer) {
+
+    if (!RTC_STATE.peer) {
+
+        throw new Error(
+            "Peer connection is not initialized."
+        );
+
+    }
+
+    if (!answer || !answer.type || !answer.sdp) {
+
+        throw new Error(
+            "Invalid WebRTC answer."
+        );
+
+    }
+
+    await RTC_STATE.peer.setRemoteDescription(answer);
+
+}
+
+
+/* =====================================================
+   53. REAL FPS MONITORING
+===================================================== */
+
+async function readWebRTCStatistics() {
+
+    if (!RTC_STATE.peer || !RTC_STATE.isConnected) {
+
+        updateFPSInformation(NaN);
+
+        return;
+
+    }
+
+    try {
+
+        const reports =
+            await RTC_STATE.peer.getStats();
+
+        let framesReceived = null;
+
+        let timestamp = null;
+
+        reports.forEach(report => {
+
+            if (
+
+                report.type === "inbound-rtp" &&
+
+                report.kind === "video" &&
+
+                !report.isRemote
+
+            ) {
+
+                if (
+                    typeof report.framesDecoded === "number"
+                ) {
+
+                    framesReceived = report.framesDecoded;
+
+                    timestamp = report.timestamp;
+
+                }
+
+            }
+
+        });
+
+        if (
+
+            framesReceived === null ||
+
+            timestamp === null
+
+        ) {
+
+            updateFPSInformation(NaN);
+
+            return;
+
+        }
+
+        if (RTC_STATE.lastStatsTimestamp > 0) {
+
+            const frameDifference =
+                framesReceived - RTC_STATE.lastFramesReceived;
+
+            const timeDifference =
+                (timestamp - RTC_STATE.lastStatsTimestamp) / 1000;
+
+            if (timeDifference > 0) {
+
+                const fps = frameDifference / timeDifference;
+
+                RTC_STATE.currentFPS = fps;
+
+                updateFPSInformation(fps);
+
+            }
+
+        }
+
+        RTC_STATE.lastFramesReceived = framesReceived;
+
+        RTC_STATE.lastStatsTimestamp = timestamp;
+
+    } catch (error) {
+
+        console.warn(
+            "Unable to read WebRTC statistics:",
+            error
+        );
+
+        updateFPSInformation(NaN);
+
+    }
+
+}
+
+
+/* =====================================================
+   54. FPS MONITORING CONTROL
+===================================================== */
+
+function startFPSMonitoring() {
+
+    stopFPSMonitoring();
+
+    RTC_STATE.lastFramesReceived = 0;
+
+    RTC_STATE.lastStatsTimestamp = 0;
+
+    RTC_STATE.currentFPS = null;
+
+    readWebRTCStatistics();
+
+    RTC_STATE.statsTimer = setInterval(() => {
+
+        readWebRTCStatistics();
+
+    }, 1000);
+
+}
+
+
+function stopFPSMonitoring() {
+
+    if (RTC_STATE.statsTimer) {
+
+        clearInterval(RTC_STATE.statsTimer);
+
+        RTC_STATE.statsTimer = null;
+
+    }
+
+    RTC_STATE.lastFramesReceived = 0;
+
+    RTC_STATE.lastStatsTimestamp = 0;
+
+    RTC_STATE.currentFPS = null;
+
+    updateFPSInformation(NaN);
+
+}
+
+
+/* =====================================================
+   55. VIEWER DISCONNECTION
+===================================================== */
+
+function disconnectViewer() {
+
+    closePeerConnection();
+
+    APP_STATE.isIntentionallyDisconnected = true;
+
+    setViewerStatus("DISCONNECTED");
+
+    setDisabled(DOM.connectViewerButton, false);
+
+    setDisabled(DOM.disconnectViewerButton, true);
+
+    showElement(DOM.viewerPlaceholder);
+
+    showNotification(
+        "Monitoring connection closed."
+    );
+
+}
+
+
+/* =====================================================
+   56. WEBRTC ENGINE INITIALIZATION
+===================================================== */
+
+function initializeWebRTCEngine() {
+
+    if (!isWebRTCSupported()) {
+
+        console.warn(
+            "WebRTC is not supported by this browser."
+        );
+
+        return false;
+
+    }
+
+    console.info(
+        "WebRTC engine is available."
+    );
+
+    return true;
+
+}
+
+
+/* =====================================================
+   END OF PART 03
+===================================================== */
+
+/* =====================================================
+   ASP SECURE VISION
+   JAVASCRIPT - PART 04
+
+   SECURITY FOUNDATION & ERROR MANAGEMENT
+===================================================== */
+
+
+/* =====================================================
+   57. SECURITY CONFIGURATION
+===================================================== */
+
+const SECURITY_CONFIG = Object.freeze({
+
+    pairingCodeLength: 6,
+
+    pairingCodeExpirySeconds: 120,
+
+    maximumLocalAttempts: 5,
+
+    localAttemptWindowMs: 60000,
+
+    maximumNotificationLength: 250,
+
+    allowedPairingCharacters: /^[0-9]{6}$/
+
+});
+
+
+/* =====================================================
+   58. CRYPTOGRAPHIC API SUPPORT
+===================================================== */
+
+function isSecureCryptoSupported() {
+
+    return Boolean(
+
+        window.crypto &&
+
+        typeof window.crypto.getRandomValues === "function"
+
+    );
+
+}
+
+
+/* =====================================================
+   59. SECURE RANDOM CODE GENERATION
+===================================================== */
+
+function generateSecurePairingCode() {
+
+    if (!isSecureCryptoSupported()) {
+
+        throw new Error(
+            "Secure random number generation is unavailable."
+        );
+
+    }
+
+    /*
+       Generate an unbiased six-digit number.
+
+       Rejection sampling avoids modulo bias.
+       This function generates a code locally;
+       it does not authorize or establish a connection.
+    */
+
+    const range = 900000;
+
+    const limit = Math.floor(4294967296 / range) * range;
+
+    const randomValues = new Uint32Array(1);
+
+    let randomNumber;
+
+    do {
+
+        window.crypto.getRandomValues(randomValues);
+
+        randomNumber = randomValues[0];
+
+    } while (randomNumber >= limit);
+
+    return String(
+        100000 + (randomNumber % range)
+    );
+
+}
+
+
+/* =====================================================
+   60. PAIRING CODE VALIDATION
+===================================================== */
+
+function validatePairingCode(code) {
+
+    if (typeof code !== "string") {
+
+        return false;
+
+    }
+
+    return SECURITY_CONFIG.allowedPairingCharacters.test(code);
+
+}
+
+
+/* =====================================================
+   61. PAIRING CODE EXPIRY CALCULATION
+===================================================== */
+
+function calculatePairingExpiry(createdAt = Date.now()) {
+
+    return createdAt +
+        SECURITY_CONFIG.pairingCodeExpirySeconds * 1000;
+
+}
+
+
+function isPairingCodeExpired(expiryTimestamp) {
+
+    if (
+        typeof expiryTimestamp !== "number" ||
+        !Number.isFinite(expiryTimestamp)
+    ) {
+
+        return true;
+
+    }
+
+    return Date.now() >= expiryTimestamp;
+
+}
+
+
+/* =====================================================
+   62. LOCAL ATTEMPT LIMITER
+===================================================== */
+
+const LOCAL_ATTEMPT_STATE = {
+
+    attempts: [],
+
+    blockedUntil: 0
+
+};
+
+
+function cleanOldLocalAttempts() {
+
+    const currentTime = Date.now();
+
+    LOCAL_ATTEMPT_STATE.attempts =
+        LOCAL_ATTEMPT_STATE.attempts.filter(timestamp => {
+
+            return currentTime - timestamp <
+                SECURITY_CONFIG.localAttemptWindowMs;
+
+        });
+
+}
+
+
+function canMakeLocalPairingAttempt() {
+
+    cleanOldLocalAttempts();
+
+    if (Date.now() < LOCAL_ATTEMPT_STATE.blockedUntil) {
+
+        return false;
+
+    }
+
+    return LOCAL_ATTEMPT_STATE.attempts.length <
+        SECURITY_CONFIG.maximumLocalAttempts;
+
+}
+
+
+function registerLocalPairingAttempt() {
+
+    cleanOldLocalAttempts();
+
+    if (!canMakeLocalPairingAttempt()) {
+
+        LOCAL_ATTEMPT_STATE.blockedUntil =
+            Date.now() + SECURITY_CONFIG.localAttemptWindowMs;
+
+        return false;
+
+    }
+
+    LOCAL_ATTEMPT_STATE.attempts.push(Date.now());
+
+    if (
+        LOCAL_ATTEMPT_STATE.attempts.length >=
+        SECURITY_CONFIG.maximumLocalAttempts
+    ) {
+
+        LOCAL_ATTEMPT_STATE.blockedUntil =
+            Date.now() + SECURITY_CONFIG.localAttemptWindowMs;
+
+    }
+
+    return true;
+
+}
+
+
+function resetLocalPairingAttempts() {
+
+    LOCAL_ATTEMPT_STATE.attempts = [];
+
+    LOCAL_ATTEMPT_STATE.blockedUntil = 0;
+
+}
+
+
+/* =====================================================
+   63. PAIRING INPUT NORMALIZATION
+===================================================== */
+
+function normalizePairingInput(value) {
+
+    if (typeof value !== "string") {
+
+        return "";
+
+    }
+
+    return value.trim();
+
+}
+
+
+function validateViewerPairingInput() {
+
+    if (!DOM.viewerPairingCode) {
+
+        return false;
+
+    }
+
+    const code = normalizePairingInput(
+        DOM.viewerPairingCode.value
+    );
+
+    DOM.viewerPairingCode.value = code;
+
+    if (!validatePairingCode(code)) {
+
+        showNotification(
+            "Enter a valid six-digit numeric pairing code."
+        );
+
+        DOM.viewerPairingCode.focus();
+
+        return false;
+
+    }
+
+    return true;
+
+}
+
+
+/* =====================================================
+   64. SAFE NOTIFICATION TEXT
+===================================================== */
+
+function showSafeNotification(message) {
+
+    const safeMessage = String(message)
+
+        .slice(
+            0,
+            SECURITY_CONFIG.maximumNotificationLength
+        );
+
+    showNotification(safeMessage);
+
+}
+
+
+/* =====================================================
+   65. SECURE CONTEXT VALIDATION
+===================================================== */
+
+function validateApplicationSecurityContext() {
+
+    const report = {
+
+        secureContext: window.isSecureContext === true,
+
+        cryptoAvailable: isSecureCryptoSupported(),
+
+        cameraAvailable: isCameraSupported(),
+
+        webRTCAvailable: isWebRTCSupported()
+
+    };
+
+    console.table(report);
+
+    return report;
+
+}
+
+
+/* =====================================================
+   66. APPLICATION SECURITY WARNINGS
+===================================================== */
+
+function displaySecurityWarnings() {
+
+    const security = validateApplicationSecurityContext();
+
+    if (!security.secureContext) {
+
+        console.warn(
+            "HTTPS or localhost is required for protected browser APIs."
+        );
+
+    }
+
+    if (!security.cryptoAvailable) {
+
+        console.warn(
+            "Secure random generation is unavailable."
+        );
+
+    }
+
+    if (!security.cameraAvailable) {
+
+        console.warn(
+            "Camera API is unavailable."
+        );
+
+    }
+
+    if (!security.webRTCAvailable) {
+
+        console.warn(
+            "WebRTC is unavailable."
+        );
+
+    }
+
+}
+
+
+/* =====================================================
+   67. CONFIRMATION DIALOG
+===================================================== */
+
+function openConfirmationDialog(
+    title,
+    message,
+    onConfirm
+) {
+
+    const dialog = DOM.confirmationDialog;
+
+    if (!dialog || typeof onConfirm !== "function") {
+
+        return;
+
+    }
+
+    setText(DOM.confirmationTitle, title);
+
+    setText(DOM.confirmationMessage, message);
+
+    APP_STATE.activeDialogCallback = onConfirm;
+
+    if (typeof dialog.showModal === "function") {
+
+        dialog.showModal();
+
+    } else {
+
+        showNotification(
+            "Confirmation dialog is not supported."
+        );
+
+    }
+
+}
+
+
+function closeConfirmationDialog() {
+
+    if (
+        DOM.confirmationDialog &&
+        DOM.confirmationDialog.open
+    ) {
+
+        DOM.confirmationDialog.close();
+
+    }
+
+    APP_STATE.activeDialogCallback = null;
+
+}
+
+
+/* =====================================================
+   68. CONFIRMATION DIALOG EVENTS
+===================================================== */
+
+function registerDialogEvents() {
+
+    DOM.dialogCancelButton?.addEventListener(
+        "click",
+        () => {
+
+            closeConfirmationDialog();
+
+        }
+    );
+
+
+    DOM.dialogConfirmButton?.addEventListener(
+        "click",
+        () => {
+
+            const callback =
+                APP_STATE.activeDialogCallback;
+
+            closeConfirmationDialog();
+
+            if (callback) {
+
+                try {
+
+                    callback();
+
+                } catch (error) {
+
+                    handleApplicationError(
+                        error,
+                        "Confirmation Action"
+                    );
+
+                }
+
+            }
+
+        }
+    );
+
+
+    DOM.confirmationDialog?.addEventListener(
+        "click",
+        event => {
+
+            if (event.target === DOM.confirmationDialog) {
+
+                closeConfirmationDialog();
+
+            }
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   69. APPLICATION ERROR HANDLER
+===================================================== */
+
+function handleApplicationError(error, context = "Application") {
+
+    console.error(
+        `[${context}]`,
+        error
+    );
+
+    const message = error instanceof Error
+
+        ? error.message
+
+        : "An unexpected error occurred.";
+
+    showSafeNotification(
+        `${context}: ${message}`
+    );
+
+}
+
+
+/* =====================================================
+   70. UNHANDLED PROMISE REJECTION HANDLER
+===================================================== */
+
+function registerGlobalErrorHandlers() {
+
+    window.addEventListener(
+        "unhandledrejection",
+        event => {
+
+            console.error(
+                "Unhandled asynchronous error:",
+                event.reason
+            );
+
+            event.preventDefault();
+
+            handleApplicationError(
+                event.reason,
+                "Background Operation"
+            );
+
+        }
+    );
+
+
+    window.addEventListener(
+        "error",
+        event => {
+
+            console.error(
+                "Application runtime error:",
+                event.message
+            );
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   71. SAFE CONNECTION CLEANUP
+===================================================== */
+
+function cleanupConnectionResources() {
+
+    stopFPSMonitoring();
+
+    stopConnectionDuration();
+
+    if (RTC_STATE.peer) {
+
+        closePeerConnection();
+
+    }
+
+    if (DOM.remoteVideo) {
+
+        DOM.remoteVideo.pause();
+
+        DOM.remoteVideo.srcObject = null;
+
+    }
+
+}
+
+
+/* =====================================================
+   72. APPLICATION CLEANUP
+===================================================== */
+
+function cleanupApplication() {
+
+    /*
+       Release camera tracks when the page is closed
+       or moved into the background lifecycle.
+    */
+
+    if (APP_STATE.cameraStream) {
+
+        APP_STATE.cameraStream.getTracks().forEach(track => {
+
+            track.stop();
+
+        });
+
+        APP_STATE.cameraStream = null;
+
+    }
+
+    APP_STATE.cameraActive = false;
+
+    cleanupConnectionResources();
+
+    stopLiveClock();
+
+    stopMonitoringInformationRefresh();
+
+    APP_STATE.isIntentionallyDisconnected = true;
+
+    console.info(
+        "Application resources released."
+    );
+
+}
+
+
+/* =====================================================
+   73. PAGE LIFECYCLE EVENTS
+===================================================== */
+
+function registerLifecycleEvents() {
+
+    window.addEventListener(
+        "pagehide",
+        () => {
+
+            cleanupApplication();
+
+        }
+    );
+
+
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+
+            if (document.visibilityState === "visible") {
+
+                updateLiveDateTime();
+
+            }
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   74. INPUT SECURITY EVENTS
+===================================================== */
+
+function registerInputSecurityEvents() {
+
+    DOM.viewerPairingCode?.addEventListener(
+        "input",
+        () => {
+
+            const input = DOM.viewerPairingCode;
+
+            const cleaned = input.value.replace(
+                /[^0-9]/g,
+                ""
+            ).slice(0, 6);
+
+            if (input.value !== cleaned) {
+
+                input.value = cleaned;
+
+            }
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   75. EXTEND MONITORING INITIALIZATION
+===================================================== */
+
+const previousMonitoringInitialization =
+    initializeMonitoringInterface;
+
+
+initializeMonitoringInterface = function () {
+
+    previousMonitoringInitialization();
+
+    registerDialogEvents();
+
+    registerInputSecurityEvents();
+
+    registerGlobalErrorHandlers();
+
+    registerLifecycleEvents();
+
+    displaySecurityWarnings();
+
+    initializeWebRTCEngine();
+
+    console.info(
+        "Security foundation initialized."
+    );
+
+};
+
+
+/* =====================================================
+   END OF PART 04
+===================================================== */
+
+/* =====================================================
+   ASP SECURE VISION
+   JAVASCRIPT - PART 05
+
+   FINAL INTEGRATION & INTERFACE COMPLETION
+===================================================== */
+
+
+/* =====================================================
+   76. FINAL INTERFACE STATE
+===================================================== */
+
+const FINAL_INTERFACE_STATE = {
+
+    pairingExpiryTimer: null,
+
+    pairingExpiryTimestamp: null,
+
+    generatedPairingCode: null,
+
+    initialized: false
+
+};
+
+
+/* =====================================================
+   77. CAMERA PAIRING CODE DISPLAY
+===================================================== */
+
+function displayCameraPairingCode(code) {
+
+    const codeElement = document.getElementById(
+        "cameraPairingCode"
+    );
+
+    const messageElement = document.getElementById(
+        "cameraPairingMessage"
+    );
+
+    if (codeElement) {
+
+        codeElement.textContent = code;
+
+    }
+
+    if (messageElement) {
+
+        messageElement.textContent =
+            "Code generated. Signaling service is required to pair devices.";
+
+    }
+
+}
+
+
+/* =====================================================
+   78. CLEAR CAMERA PAIRING CODE
+===================================================== */
+
+function clearCameraPairingCode() {
+
+    FINAL_INTERFACE_STATE.generatedPairingCode = null;
+
+    FINAL_INTERFACE_STATE.pairingExpiryTimestamp = null;
+
+    if (FINAL_INTERFACE_STATE.pairingExpiryTimer) {
+
+        clearInterval(
+            FINAL_INTERFACE_STATE.pairingExpiryTimer
+        );
+
+        FINAL_INTERFACE_STATE.pairingExpiryTimer = null;
+
+    }
+
+    const codeElement = document.getElementById(
+        "cameraPairingCode"
+    );
+
+    const messageElement = document.getElementById(
+        "cameraPairingMessage"
+    );
+
+    if (codeElement) {
+
+        codeElement.textContent = "------";
+
+    }
+
+    if (messageElement) {
+
+        messageElement.textContent =
+            "No active pairing code.";
+
+    }
+
+}
+
+
+/* =====================================================
+   79. GENERATE CAMERA PAIRING CODE
+===================================================== */
+
+function createCameraPairingCode() {
+
+    clearCameraPairingCode();
+
+    try {
+
+        const code = generateSecurePairingCode();
+
+        const expiry = calculatePairingExpiry();
+
+        FINAL_INTERFACE_STATE.generatedPairingCode = code;
+
+        FINAL_INTERFACE_STATE.pairingExpiryTimestamp = expiry;
+
+        displayCameraPairingCode(code);
+
+        updatePairingExpiryDisplay();
+
+        FINAL_INTERFACE_STATE.pairingExpiryTimer =
+            setInterval(() => {
+
+                updatePairingExpiryDisplay();
+
+                if (isPairingCodeExpired(expiry)) {
+
+                    clearCameraPairingCode();
+
+                    showNotification(
+                        "Pairing code expired. Generate a new code when needed."
+                    );
+
+                }
+
+            }, 1000);
+
+        return code;
+
+    } catch (error) {
+
+        handleApplicationError(
+            error,
+            "Pairing Code Generation"
+        );
+
+        return null;
+
+    }
+
+}
+
+
+/* =====================================================
+   80. PAIRING EXPIRY DISPLAY
+===================================================== */
+
+function updatePairingExpiryDisplay() {
+
+    const expiryElement = document.getElementById(
+        "cameraPairingExpiry"
+    );
+
+    if (!expiryElement) {
+
+        return;
+
+    }
+
+    const expiry =
+        FINAL_INTERFACE_STATE.pairingExpiryTimestamp;
+
+    if (!expiry || isPairingCodeExpired(expiry)) {
+
+        expiryElement.textContent = "Expired";
+
+        return;
+
+    }
+
+    const remainingSeconds = Math.max(
+
+        0,
+
+        Math.ceil((expiry - Date.now()) / 1000)
+
+    );
+
+    expiryElement.textContent =
+        `Expires in ${remainingSeconds}s`;
+
+}
+
+
+/* =====================================================
+   81. EXTEND CAMERA START FUNCTION
+===================================================== */
+
+const originalStartCamera = startCamera;
+
+
+startCamera = async function () {
+
+    try {
+
+        const result = await originalStartCamera();
+
+        if (
+            APP_STATE.cameraActive ||
+            APP_STATE.cameraStream
+        ) {
+
+            createCameraPairingCode();
+
+        }
+
+        return result;
+
+    } catch (error) {
+
+        clearCameraPairingCode();
+
+        handleApplicationError(
+            error,
+            "Camera Startup"
+        );
+
+        throw error;
+
+    }
+
+};
+
+
+/* =====================================================
+   82. EXTEND CAMERA STOP FUNCTION
+===================================================== */
+
+const originalStopCamera = stopCamera;
+
+
+stopCamera = function () {
+
+    clearCameraPairingCode();
+
+    if (RTC_STATE.peer) {
+
+        closePeerConnection();
+
+    }
+
+    return originalStopCamera();
+
+};
+
+
+/* =====================================================
+   83. VIEWER CONNECTION REQUEST
+===================================================== */
+
+function handleViewerConnectionRequest() {
+
+    if (!validateViewerPairingInput()) {
+
+        return;
+
+    }
+
+    if (!canMakeLocalPairingAttempt()) {
+
+        showNotification(
+            "Too many local attempts. Please wait before trying again."
+        );
+
+        return;
+
+    }
+
+    registerLocalPairingAttempt();
+
+    /*
+       IMPORTANT:
+
+       A valid six-digit code alone cannot establish
+       a WebRTC connection.
+
+       A signaling service must verify the code and
+       exchange the WebRTC offer, answer and ICE data.
+
+       No connection is claimed here.
+    */
+
+    showNotification(
+        "Pairing service is not configured yet. Real device pairing requires a signaling server."
+    );
+
+}
+
+
+/* =====================================================
+   84. VIEWER DISCONNECTION
+===================================================== */
+
+function handleViewerDisconnection() {
+
+    if (!RTC_STATE.peer) {
+
+        showNotification(
+            "There is no active WebRTC connection."
+        );
+
+        return;
+
+    }
+
+    disconnectViewer();
+
+}
+
+
+/* =====================================================
+   85. FINAL BUTTON EVENT HANDLERS
+===================================================== */
+
+function registerFinalButtonEvents() {
+
+    const connectButton = document.getElementById(
+        "connectViewerButton"
+    );
+
+    const disconnectButton = document.getElementById(
+        "disconnectViewerButton"
+    );
+
+
+    /*
+       Capture-phase handlers prevent older placeholder
+       button handlers from displaying contradictory messages.
+    */
+
+    connectButton?.addEventListener(
+        "click",
+        event => {
+
+            event.stopImmediatePropagation();
+
+            handleViewerConnectionRequest();
+
+        },
+        true
+    );
+
+
+    disconnectButton?.addEventListener(
+        "click",
+        event => {
+
+            event.stopImmediatePropagation();
+
+            handleViewerDisconnection();
+
+        },
+        true
+    );
+
+}
+
+
+/* =====================================================
+   86. FINAL CAMERA STATE CHECK
+===================================================== */
+
+function validateCameraState() {
+
+    const stream = APP_STATE.cameraStream;
+
+    if (!stream) {
+
+        return false;
+
+    }
+
+    const videoTracks = stream.getVideoTracks();
+
+    if (videoTracks.length === 0) {
+
+        return false;
+
+    }
+
+    return videoTracks.some(track => {
+
+        return track.readyState === "live";
+
+    });
+
+}
+
+
+/* =====================================================
+   87. CAMERA STATE MONITOR
+===================================================== */
+
+function monitorCameraState() {
+
+    if (!APP_STATE.cameraActive) {
+
+        return;
+
+    }
+
+    if (!validateCameraState()) {
+
+        APP_STATE.cameraActive = false;
+
+        clearCameraPairingCode();
+
+        showNotification(
+            "Camera stream is no longer available."
+        );
+
+    }
+
+}
+
+
+/* =====================================================
+   88. FINAL APPLICATION VALIDATION
+===================================================== */
+
+function validateApplicationModules() {
+
+    const checks = {
+
+        cameraAPI: isCameraSupported(),
+
+        webRTC: isWebRTCSupported(),
+
+        secureCrypto: isSecureCryptoSupported(),
+
+        secureContext: window.isSecureContext === true,
+
+        cameraFunctions:
+            typeof startCamera === "function" &&
+            typeof stopCamera === "function",
+
+        connectionFunctions:
+            typeof createPeerConnection === "function" &&
+            typeof closePeerConnection === "function",
+
+        pairingFunctions:
+            typeof generateSecurePairingCode === "function" &&
+            typeof validatePairingCode === "function"
+
+    };
+
+    console.table(checks);
+
+    return checks;
+
+}
+
+
+/* =====================================================
+   89. FINAL INITIALIZATION
+===================================================== */
+
+const previousFinalMonitoringInitialization =
+    initializeMonitoringInterface;
+
+
+initializeMonitoringInterface = function () {
+
+    previousFinalMonitoringInitialization();
+
+    if (FINAL_INTERFACE_STATE.initialized) {
+
+        return;
+
+    }
+
+    FINAL_INTERFACE_STATE.initialized = true;
+
+    registerFinalButtonEvents();
+
+    validateApplicationModules();
+
+    console.info(
+        "ASP Secure Vision JavaScript modules initialized."
+    );
+
+};
+
+
+/* =====================================================
+   90. FINAL APPLICATION STATUS
+===================================================== */
+
+console.info(
+    "ASP SECURE VISION — JAVASCRIPT FILE LOADED"
+);
+
+console.info(
+    "Camera interface: implemented"
+);
+
+console.info(
+    "Monitoring interface: implemented"
+
+);
+
+console.info(
+    "WebRTC foundation: implemented"
+);
+
+console.info(
+    "Signaling service: not configured"
+);
+
+console.info(
+    "Real device-to-device pairing: pending signaling integration"
+);
+
+
+/* =====================================================
+   END OF PART 05
+   END OF SCRIPT.JS
+===================================================== */
