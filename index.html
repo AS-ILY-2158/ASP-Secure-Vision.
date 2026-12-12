@@ -2,6 +2,11 @@
 <html lang="en">
 
 <head>
+    <!-- =========================================
+         ASP SECURE VISION
+         PROJECT: PRIVATE LIVE CAMERA MONITORING SYSTEM
+         COMBINED HTML STRUCTURE (PAIR 01)
+    ========================================== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0D1117">
@@ -13,7 +18,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
 
@@ -25,7 +30,7 @@
 <body>
 
     <!-- =========================================
-         DYNAMIC 8-DIGIT ACCESS GATE
+         PART A: DYNAMIC 8-DIGIT ACCESS GATE
     ========================================== -->
     <div class="access-gate-overlay" id="accessGateOverlay" role="dialog" aria-modal="true" aria-labelledby="accessGateTitle">
         <div class="access-gate-card">
@@ -71,7 +76,7 @@
     </div>
 
     <!-- =========================================
-         FLOATING EXIT / BACK BAR FOR IMMERSIVE MODES
+         PART A: FLOATING EXIT / BACK BAR
     ========================================== -->
     <div class="immersive-exit-bar hidden" id="immersiveExitBar" aria-label="Exit viewing mode">
         <button type="button" class="immersive-back-button" id="immersiveBackButton">
@@ -129,7 +134,7 @@
                     </h1>
 
                     <p class="hero-description">
-                        A private live camera monitoring experience designed for precision, privacy, and multi-camera control.
+                        A private live camera monitoring experience designed for simplicity, privacy, and multi-camera control.
                     </p>
 
                     <div class="hero-decoration">
@@ -138,6 +143,7 @@
                     </div>
                 </div>
 
+                <!-- DEVICE MODE SELECTION -->
                 <section class="device-selection-section" aria-labelledby="deviceSelectionTitle">
                     <div class="section-heading">
                         <div class="section-heading-left">
@@ -150,7 +156,7 @@
 
                     <div class="device-mode-grid">
                         <!-- CAMERA MODE -->
-                        <button type="button" class="device-mode-card camera-mode-card" id="startSurveillance" aria-label="Start Surveillance">
+                        <button type="button" class="device-mode-card camera-mode-card" id="startSurveillance" aria-label="Start Surveillance - Use this device as a camera">
                             <span class="mode-card-top">
                                 <span class="mode-card-number">MODE 01</span>
                                 <span class="mode-card-icon">
@@ -171,7 +177,7 @@
                         </button>
 
                         <!-- VIEWER MODE -->
-                        <button type="button" class="device-mode-card viewer-mode-card" id="liveMonitoring" aria-label="Live Monitoring">
+                        <button type="button" class="device-mode-card viewer-mode-card" id="liveMonitoring" aria-label="Live Monitoring - View a connected camera">
                             <span class="mode-card-top">
                                 <span class="mode-card-number">MODE 02</span>
                                 <span class="mode-card-icon">
@@ -211,7 +217,7 @@
                         <div class="workspace-heading">
                             <span class="section-eyebrow">CAMERA DEVICE</span>
                             <h2>Surveillance Center</h2>
-                            <p>Configure camera, microphone permission, and temporary pairing code.</p>
+                            <p>Configure your camera, microphone permission, and temporary pairing code.</p>
                         </div>
 
                         <span class="workspace-status" id="cameraStatus" aria-live="polite">CAMERA OFFLINE</span>
@@ -243,7 +249,7 @@
                                 </div>
                             </div>
 
-                            <!-- SURVEILLANCE SUMMARY STRIP (REPLACES SIDEBAR IN CAMERA MODE) -->
+                            <!-- SURVEILLANCE SUMMARY STRIP -->
                             <div class="surveillance-info-strip" id="surveillanceInfoStrip">
                                 <div class="info-strip-item">
                                     <span>Location</span>
@@ -288,7 +294,7 @@
                                         <option value="environment">Back Camera</option>
                                         <option value="user">Front Camera</option>
                                     </select>
-                                    <span class="field-description">Orientation adapts automatically to horizontal or vertical framing.</span>
+                                    <span class="field-description">Choose front or rear camera when supported.</span>
                                 </div>
 
                                 <!-- MICROPHONE PERMISSION / TOGGLE -->
@@ -328,7 +334,7 @@
                                 </div>
 
                                 <p class="pairing-description">
-                                    Start your camera to generate a temporary 6-digit code. It expires automatically or disappears once used.
+                                    Start your camera first. A temporary pairing code will be generated and automatically removed once used or expired.
                                 </p>
 
                                 <div class="pairing-code-container" id="pairingCodeContainer">
@@ -338,7 +344,7 @@
                                 </div>
 
                                 <div class="pairing-message" id="cameraPairingMessage" role="status" aria-live="polite">
-                                    No active pairing code.
+                                    No monitoring device connected.
                                 </div>
                             </div>
                         </div>
@@ -358,7 +364,7 @@
                         <div class="workspace-heading">
                             <span class="section-eyebrow">MONITORING DEVICE</span>
                             <h2>Live Monitoring Center</h2>
-                            <p>Monitor 1 up to 6 paired cameras with adaptive orientation and sound controls.</p>
+                            <p>Connect 1 up to 6 authorized cameras to view live video and audio.</p>
                         </div>
 
                         <div class="viewer-header-actions">
@@ -372,7 +378,7 @@
 
                     <div class="viewer-main-layout">
                         <div class="viewer-feeds-column">
-                            <!-- CONNECTION SETUP / ADD CAMERA CARD -->
+                            <!-- VIEWER CONNECTION PANEL -->
                             <div class="viewer-connection-panel" id="viewerPairingCard">
                                 <div class="panel-heading">
                                     <div>
@@ -383,7 +389,7 @@
                                 </div>
 
                                 <p class="pairing-description">
-                                    Enter the six-digit pairing code displayed on the surveillance camera device.
+                                    Enter the six-digit code displayed on your camera device.
                                 </p>
 
                                 <div class="viewer-pairing-row">
@@ -402,7 +408,7 @@
                                             aria-describedby="viewerPairingHelp"
                                         >
                                         <span class="field-description" id="viewerPairingHelp">
-                                            Code is consumed upon connection and removed from camera view.
+                                            Enter the code shown on the camera device.
                                         </span>
                                     </div>
 
@@ -411,7 +417,7 @@
                                             CONNECT DEVICE
                                         </button>
                                         <button type="button" class="secondary-button" id="disconnectViewerButton" disabled>
-                                            DISCONNECT ALL
+                                            DISCONNECT
                                         </button>
                                     </div>
                                 </div>
@@ -421,7 +427,7 @@
                                 </div>
                             </div>
 
-                            <!-- MULTI-CAMERA LIVE GRID (1 TO 6 CAMERAS) -->
+                            <!-- MULTI-CAMERA LIVE GRID (1 TO 6 CAMERAS) + PRIMARY FEED REFERENCE -->
                             <div class="multi-camera-grid cameras-count-0" id="multiCameraGrid">
                                 <div class="monitoring-placeholder empty-grid-placeholder" id="viewerPlaceholder">
                                     <span class="placeholder-icon">
@@ -432,13 +438,19 @@
                                         </svg>
                                     </span>
                                     <strong>LIVE MONITORING</strong>
-                                    <span>Enter a 6-digit pairing code above to connect a camera (1 to 6 supported).</span>
+                                    <span>Waiting for an authorized camera connection.</span>
                                 </div>
+                            </div>
+
+                            <video id="remoteVideo" class="monitoring-video hidden" autoplay playsinline></video>
+                            <div class="monitoring-live-indicator hidden" id="viewerLiveIndicator">
+                                <span></span>
+                                LIVE FEED
                             </div>
                         </div>
 
                         <!-- =================================
-                             LIVE MONITORING SIDEBAR (VIEWER ONLY)
+                             LIVE MONITORING SIDEBAR
                         ================================== -->
                         <aside class="monitoring-sidebar" id="monitoringSidebar" aria-label="Monitoring information and controls">
                             <div class="sidebar-header">
@@ -446,7 +458,7 @@
                                     <span class="sidebar-brand-mark">ASP</span>
                                     <div>
                                         <strong>SECURE VISION</strong>
-                                        <span>MONITORING SIDEBAR</span>
+                                        <span>MONITORING PANEL</span>
                                     </div>
                                 </div>
 
@@ -455,7 +467,7 @@
                                 </button>
                             </div>
 
-                            <!-- CONNECTION INFO -->
+                            <!-- CONNECTION INFORMATION -->
                             <section class="sidebar-section">
                                 <div class="sidebar-section-top">
                                     <span class="sidebar-section-label">CONNECTION</span>
@@ -486,7 +498,7 @@
                             <!-- LIVE DEVICE INFORMATION -->
                             <section class="sidebar-section">
                                 <div class="sidebar-section-top">
-                                    <span class="sidebar-section-label">LIVE DEVICE & LOCATION</span>
+                                    <span class="sidebar-section-label">DEVICE INFORMATION</span>
                                     <button type="button" class="info-icon-button small" data-info-key="liveTelemetry" aria-label="Live location and time info">ⓘ</button>
                                 </div>
 
@@ -506,7 +518,7 @@
                                 </div>
 
                                 <div class="sidebar-information-item">
-                                    <span>City / Location</span>
+                                    <span>Location</span>
                                     <strong id="cityValue">Peshawar, PK</strong>
                                 </div>
 
@@ -516,14 +528,13 @@
                                 </div>
                             </section>
 
-                            <!-- AUDIO & DISPLAY SETTINGS -->
+                            <!-- DISPLAY & AUDIO SETTINGS -->
                             <section class="sidebar-section">
                                 <div class="sidebar-section-top">
-                                    <span class="sidebar-section-label">AUDIO & DISPLAY</span>
+                                    <span class="sidebar-section-label">DISPLAY SETTINGS</span>
                                     <button type="button" class="info-icon-button small" data-info-key="displayModes" aria-label="Display modes info">ⓘ</button>
                                 </div>
 
-                                <!-- VIEWER SOUND CONTROL -->
                                 <div class="sidebar-control-row">
                                     <div class="sidebar-control-text">
                                         <strong>Viewer Sound</strong>
@@ -534,37 +545,33 @@
                                     </button>
                                 </div>
 
-                                <!-- CLEAN MODE -->
                                 <div class="sidebar-control-row">
                                     <div class="sidebar-control-text">
                                         <strong>Clean Mode</strong>
-                                        <span>Distraction-free view</span>
+                                        <span>Video only display</span>
                                     </div>
                                     <button type="button" class="toggle-control" id="cleanModeButton" role="switch" aria-checked="false" aria-label="Clean Mode">
                                         <span></span>
                                     </button>
                                 </div>
 
-                                <!-- FULLSCREEN -->
                                 <button type="button" class="sidebar-action-button" id="fullscreenButton">
                                     <span>Fullscreen</span>
                                     <span aria-hidden="true">⛶</span>
                                 </button>
 
-                                <!-- FIT SCREEN -->
                                 <div class="form-group sidebar-form-group">
                                     <label for="fitModeSelect">Video Fit</label>
                                     <select id="fitModeSelect" name="fitModeSelect">
-                                        <option value="contain">Contain - Full Frame</option>
-                                        <option value="cover">Cover - Fill Frame</option>
+                                        <option value="contain">Contain - Full Video</option>
+                                        <option value="cover">Cover - Fill Screen</option>
                                     </select>
                                 </div>
 
-                                <!-- NIGHT MODE -->
                                 <div class="sidebar-control-row">
                                     <div class="sidebar-control-text">
                                         <strong>Night Mode</strong>
-                                        <span>Low-light corporate theme</span>
+                                        <span>Low-light interface</span>
                                     </div>
                                     <button type="button" class="toggle-control" id="nightModeButton" role="switch" aria-checked="false" aria-label="Night Mode">
                                         <span></span>
@@ -589,7 +596,7 @@
                                 <div class="sidebar-control-row">
                                     <div class="sidebar-control-text">
                                         <strong>Privacy Indicator</strong>
-                                        <span>Active stream status</span>
+                                        <span>Show active camera status</span>
                                     </div>
                                     <span class="privacy-indicator" id="privacyIndicator">OFF</span>
                                 </div>
@@ -603,12 +610,12 @@
                     </div>
                 </div>
 
-                <!-- SIDEBAR REOPEN BUTTON -->
+                <!-- SIDEBAR REOPEN CONTROL -->
                 <button type="button" class="sidebar-reopen-button hidden" id="sidebarReopenButton" aria-label="Open monitoring sidebar">
                     →
                 </button>
 
-                <!-- INFO POPOVER MODAL -->
+                <!-- INFO DIALOG -->
                 <dialog class="info-dialog" id="infoDialog" aria-labelledby="infoDialogTitle">
                     <div class="dialog-content">
                         <span class="dialog-eyebrow">FEATURE GUIDE</span>
@@ -632,17 +639,17 @@
                         </div>
                     </div>
                 </dialog>
+
             </section>
+
         </main>
 
-        <!-- NOTIFICATION TOAST -->
+        <!-- APPLICATION NOTIFICATION -->
         <div class="notification-container" id="notificationContainer" aria-live="polite" aria-atomic="true">
             <div class="notification-message" id="notificationMessage"></div>
         </div>
 
-        <!-- =========================================
-             CORPORATE BOTTOM BAR / FOOTER
-        ========================================== -->
+        <!-- APPLICATION FOOTER -->
         <footer class="main-footer" id="mainFooter">
             <div class="footer-content">
                 <div class="footer-top-bar">
@@ -655,9 +662,11 @@
                     </div>
 
                     <div class="footer-creator">
-                        <span class="footer-section-label">ARCHITECTED BY</span>
+                        <span class="footer-section-label">CREATED BY</span>
                         <strong>ABDULLAH SHAH PARACHA</strong>
-                        <span>Founder & System Developer</span>
+                        <span>Creator / Founder / Developer</span>
+                        <span>ICS Second-Year Student</span>
+                        <span>AI-Assisted Development</span>
                     </div>
                 </div>
 
@@ -671,5 +680,7 @@
     </div>
 
     <script src="script.js" defer></script>
+
 </body>
+
 </html>
