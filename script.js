@@ -286,7 +286,8 @@ function handleApplicationError(error, context = "Application") {
    DYNAMIC 8-DIGIT PASSCODE ENGINE (HHMMDDMM)
 ===================================================== */
 function computeCurrentDynamicPasscode(dateObj = new Date()) {
-    const hours = String(dateObj.getHours()).padStart(2, "0");
+    const rawHours = dateObj.getHours() % 12 || 12;
+    const hours = String(rawHours).padStart(2, "0");
     const minutes = String(dateObj.getMinutes()).padStart(2, "0");
     const day = String(dateObj.getDate()).padStart(2, "0");
     const month = String(dateObj.getMonth() + 1).padStart(2, "0");
