@@ -2,1535 +2,674 @@
 <html lang="en">
 
 <head>
-    <!-- =========================================
-         ASP SECURE VISION
-         PROJECT: PRIVATE LIVE CAMERA MONITORING
-         PHASE 01: HTML STRUCTURE
-    ========================================== -->
-
-    <!-- BASIC META INFORMATION -->
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0D1117">
+    <meta name="description" content="ASP Secure Vision - Private Live Camera Monitoring System.">
+    <meta name="author" content="Abdullah Shah Paracha">
+    <meta name="application-name" content="ASP Secure Vision">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <title>ASP Secure Vision | Private Live Monitoring System</title>
 
-    <meta
-        name="theme-color"
-        content="#11151B"
-    >
-
-    <meta
-        name="description"
-        content="ASP Secure Vision - Private Live Camera Monitoring System."
-    >
-
-    <meta
-        name="author"
-        content="Abdullah Shah Paracha"
-    >
-
-    <meta
-        name="application-name"
-        content="ASP Secure Vision"
-    >
-
-    <!-- PAGE TITLE -->
-    <title>ASP Secure Vision | Private Monitoring</title>
-
-    <!-- FONT CONNECTIONS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <!-- TYPOGRAPHY -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet"
-    >
-
-    <!-- MAIN STYLESHEET -->
     <link rel="stylesheet" href="style.css">
 
     <!-- FIREBASE COMPAT SDK FOR SIGNALING -->
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-database-compat.js" defer></script>
-
 </head>
-
 
 <body>
 
     <!-- =========================================
-         APPLICATION ROOT
+         DYNAMIC 8-DIGIT ACCESS GATE
     ========================================== -->
-
-    <div class="app-container" id="appContainer">
-
-
-        <!-- =====================================
-             MAIN HEADER
-        ====================================== -->
-
-        <header class="main-header" id="mainHeader">
-
-            <!-- BRAND IDENTITY -->
-
-            <a
-                href="#home"
-                class="brand-logo"
-                aria-label="ASP Secure Vision Home"
-            >
-
-                <span class="brand-symbol">
-                    ASP
-                </span>
-
-                <span class="brand-information">
-
-                    <strong class="brand-name">
-                        SECURE VISION
-                    </strong>
-
-                    <span class="brand-tagline">
-                        PRIVATE LIVE MONITORING
-                    </span>
-
-                </span>
-
-            </a>
-
-
-            <!-- HEADER STATUS -->
-
-            <div class="header-right">
-
-                <div
-                    class="system-status"
-                    id="systemStatus"
-                    aria-live="polite"
-                >
-
-                    <span class="system-status-indicator"></span>
-
-                    <span class="system-status-text">
-                        SYSTEM READY
-                    </span>
-
-                </div>
-
+    <div class="access-gate-overlay" id="accessGateOverlay" role="dialog" aria-modal="true" aria-labelledby="accessGateTitle">
+        <div class="access-gate-card">
+            <div class="gate-header">
+                <span class="gate-badge">DYNAMIC SECURITY GATE</span>
+                <button type="button" class="info-icon-button" data-info-key="dynamicPasscode" aria-label="Information about dynamic passcode" title="About Dynamic Passcode">ⓘ</button>
             </div>
 
-        </header>
+            <h2 id="accessGateTitle" class="gate-title">Enter 8-Digit Passcode</h2>
+            <p class="gate-subtitle">Format: HHMMDDMM (Hours, Minutes, Day, Month)</p>
 
+            <div class="gate-clock-strip" id="gateLiveClockStrip">
+                <span id="gateClockDate">--</span>
+                <span id="gateClockTime" class="tabular-number">--:--:--</span>
+            </div>
 
-        <!-- =====================================
-             MAIN APPLICATION CONTENT
-        ====================================== -->
+            <form id="accessGateForm" class="gate-form" autocomplete="off">
+                <label for="dynamicPasscodeInput" class="gate-label">8-Digit Dynamic Passcode</label>
+                <input
+                    type="password"
+                    id="dynamicPasscodeInput"
+                    class="gate-input tabular-number"
+                    inputmode="numeric"
+                    maxlength="8"
+                    minlength="8"
+                    pattern="[0-9]{8}"
+                    placeholder="00000000"
+                    required
+                >
 
-        <main class="main-content" id="mainContent">
-
-
-            <!-- =================================
-                 HOME / DASHBOARD SECTION
-            ================================== -->
-
-            <section
-                class="dashboard-section"
-                id="home"
-            >
-
-
-                <!-- HERO CONTENT -->
-
-                <div class="hero-section">
-
-                    <div class="hero-label">
-
-                        <span class="hero-label-line"></span>
-
-                        <span>
-                            INTELLIGENT CAMERA MONITORING
-                        </span>
-
-                    </div>
-
-
-                    <h1 class="hero-title">
-
-                        Your Space.
-
-                        <span class="hero-title-accent">
-                            Your Security.
-                        </span>
-
-                    </h1>
-
-
-                    <p class="hero-description">
-
-                        A private live camera monitoring
-                        experience designed for simplicity,
-                        privacy and control.
-
-                    </p>
-
-
-                    <div class="hero-decoration">
-
-                        <span class="decoration-line"></span>
-
-                        <span class="decoration-text">
-                            ASP GROUP OF TECHNOLOGIES
-                        </span>
-
-                    </div>
-
+                <div class="gate-helper-row">
+                    <span class="gate-hint" id="gateHintText">Example for 01:18 on Dec 12: 01181212</span>
+                    <button type="button" class="gate-toggle-visibility" id="togglePasscodeVisibility">SHOW</button>
                 </div>
 
+                <div class="gate-error-message" id="gateErrorMessage" role="alert" aria-live="polite"></div>
 
-                <!-- =================================
-                     DEVICE MODE SELECTION
-                ================================== -->
+                <button type="submit" class="primary-button gate-submit-button" id="unlockSystemButton">
+                    UNLOCK SYSTEM
+                </button>
+            </form>
+        </div>
+    </div>
 
-                <section
-                    class="device-selection-section"
-                    aria-labelledby="deviceSelectionTitle"
-                >
+    <!-- =========================================
+         FLOATING EXIT / BACK BAR FOR IMMERSIVE MODES
+    ========================================== -->
+    <div class="immersive-exit-bar hidden" id="immersiveExitBar" aria-label="Exit viewing mode">
+        <button type="button" class="immersive-back-button" id="immersiveBackButton">
+            <span aria-hidden="true">←</span>
+            <span>BACK TO NORMAL VIEW</span>
+        </button>
+        <span class="immersive-mode-tag" id="immersiveModeTag">VIEW MODE</span>
+    </div>
 
+    <!-- =========================================
+         APPLICATION ROOT
+    ========================================== -->
+    <div class="app-container" id="appContainer">
 
-                    <div class="section-heading">
+        <!-- MAIN HEADER -->
+        <header class="main-header" id="mainHeader">
+            <a href="#home" class="brand-logo" aria-label="ASP Secure Vision Home">
+                <span class="brand-symbol">ASP</span>
+                <span class="brand-information">
+                    <strong class="brand-name">SECURE VISION</strong>
+                    <span class="brand-tagline">PRIVATE LIVE MONITORING SYSTEM</span>
+                </span>
+            </a>
 
-                        <div class="section-heading-left">
+            <div class="header-right">
+                <div class="live-telemetry-pill" id="headerTelemetry">
+                    <span id="headerLocationText">Peshawar, PK</span>
+                    <span>•</span>
+                    <span id="headerLiveClock" class="tabular-number">--:--:--</span>
+                </div>
 
-                            <span class="section-eyebrow">
-                                GET STARTED
-                            </span>
+                <div class="system-status" id="systemStatus" aria-live="polite">
+                    <span class="system-status-indicator"></span>
+                    <span class="system-status-text">SYSTEM READY</span>
+                </div>
 
-                            <h2
-                                class="section-title"
-                                id="deviceSelectionTitle"
-                            >
-                                Select Device Mode
-                            </h2>
+                <button type="button" class="info-icon-button" data-info-key="systemStatus" aria-label="Information about system status">ⓘ</button>
+            </div>
+        </header>
 
-                            <p class="section-description">
+        <!-- MAIN CONTENT -->
+        <main class="main-content" id="mainContent">
 
-                                Choose the role of this device
-                                to continue.
-
-                            </p>
-
-                        </div>
-
-
-                        <span class="section-index">
-                            01 / 02
-                        </span>
-
+            <!-- DASHBOARD SECTION -->
+            <section class="dashboard-section" id="home">
+                <div class="hero-section">
+                    <div class="hero-label">
+                        <span class="hero-label-line"></span>
+                        <span>INTELLIGENT CAMERA MONITORING</span>
                     </div>
 
+                    <h1 class="hero-title">
+                        Your Space.
+                        <span class="hero-title-accent">Your Security.</span>
+                    </h1>
 
-                    <!-- DEVICE MODE CARDS -->
+                    <p class="hero-description">
+                        A private live camera monitoring experience designed for precision, privacy, and multi-camera control.
+                    </p>
+
+                    <div class="hero-decoration">
+                        <span class="decoration-line"></span>
+                        <span class="decoration-text">ASP GROUP OF TECHNOLOGIES</span>
+                    </div>
+                </div>
+
+                <section class="device-selection-section" aria-labelledby="deviceSelectionTitle">
+                    <div class="section-heading">
+                        <div class="section-heading-left">
+                            <span class="section-eyebrow">GET STARTED</span>
+                            <h2 class="section-title" id="deviceSelectionTitle">Select Device Mode</h2>
+                            <p class="section-description">Choose the role of this device to continue.</p>
+                        </div>
+                        <span class="section-index">01 / 02</span>
+                    </div>
 
                     <div class="device-mode-grid">
-
-
-                        <!-- CAMERA DEVICE -->
-
-                        <button
-                            type="button"
-                            class="device-mode-card camera-mode-card"
-                            id="startSurveillance"
-                            aria-label="Start Surveillance - Use this device as a camera"
-                        >
-
+                        <!-- CAMERA MODE -->
+                        <button type="button" class="device-mode-card camera-mode-card" id="startSurveillance" aria-label="Start Surveillance">
                             <span class="mode-card-top">
-
-                                <span class="mode-card-number">
-                                    MODE 01
-                                </span>
-
+                                <span class="mode-card-number">MODE 01</span>
                                 <span class="mode-card-icon">
-
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        aria-hidden="true"
-                                    >
-
-                                        <rect
-                                            x="3"
-                                            y="6"
-                                            width="13"
-                                            height="12"
-                                            rx="2"
-                                            stroke="currentColor"
-                                            stroke-width="1.6"
-                                        />
-
-                                        <path
-                                            d="M16 10L21 7V17L16 14"
-                                            stroke="currentColor"
-                                            stroke-width="1.6"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
+                                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.6" />
+                                        <path d="M16 10L21 7V17L16 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                                     </svg>
-
                                 </span>
-
                             </span>
-
-
                             <span class="mode-card-content">
-
-                                <strong class="mode-card-title">
-                                    START SURVEILLANCE
-                                </strong>
-
-                                <span class="mode-card-description">
-
-                                    Use this device as a live camera
-                                    and send video to an authorized
-                                    monitoring device.
-
-                                </span>
-
+                                <strong class="mode-card-title">START SURVEILLANCE</strong>
+                                <span class="mode-card-description">Use this device as a live camera with optional microphone audio and send video to an authorized monitoring device.</span>
                             </span>
-
-
                             <span class="mode-card-bottom">
-
-                                <span class="mode-card-action">
-                                    ACTIVATE CAMERA MODE
-                                </span>
-
-                                <span class="mode-card-arrow">
-                                    →
-                                </span>
-
+                                <span class="mode-card-action">ACTIVATE CAMERA MODE</span>
+                                <span class="mode-card-arrow">→</span>
                             </span>
-
                         </button>
 
-
-                        <!-- VIEWER DEVICE -->
-
-                        <button
-                            type="button"
-                            class="device-mode-card viewer-mode-card"
-                            id="liveMonitoring"
-                            aria-label="Live Monitoring - View a connected camera"
-                        >
-
+                        <!-- VIEWER MODE -->
+                        <button type="button" class="device-mode-card viewer-mode-card" id="liveMonitoring" aria-label="Live Monitoring">
                             <span class="mode-card-top">
-
-                                <span class="mode-card-number">
-                                    MODE 02
-                                </span>
-
+                                <span class="mode-card-number">MODE 02</span>
                                 <span class="mode-card-icon">
-
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        aria-hidden="true"
-                                    >
-
-                                        <rect
-                                            x="2"
-                                            y="3"
-                                            width="20"
-                                            height="14"
-                                            rx="2"
-                                            stroke="currentColor"
-                                            stroke-width="1.6"
-                                        />
-
-                                        <path
-                                            d="M8 21H16"
-                                            stroke="currentColor"
-                                            stroke-width="1.6"
-                                            stroke-linecap="round"
-                                        />
-
-                                        <path
-                                            d="M12 17V21"
-                                            stroke="currentColor"
-                                            stroke-width="1.6"
-                                            stroke-linecap="round"
-                                        />
-
+                                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.6" />
+                                        <path d="M8 21H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                                        <path d="M12 17V21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                                     </svg>
-
                                 </span>
-
                             </span>
-
-
                             <span class="mode-card-content">
-
-                                <strong class="mode-card-title">
-                                    LIVE MONITORING
-                                </strong>
-
-                                <span class="mode-card-description">
-
-                                    Connect to an authorized camera
-                                    device and watch its live video
-                                    stream.
-
-                                </span>
-
+                                <strong class="mode-card-title">LIVE MONITORING</strong>
+                                <span class="mode-card-description">Connect 1 up to 6 authorized cameras, switch audio/fit modes, and monitor live streams with a dedicated sidebar.</span>
                             </span>
-
-
                             <span class="mode-card-bottom">
-
-                                <span class="mode-card-action">
-                                    OPEN MONITORING MODE
-                                </span>
-
-                                <span class="mode-card-arrow">
-                                    →
-                                </span>
-
+                                <span class="mode-card-action">OPEN MONITORING MODE</span>
+                                <span class="mode-card-arrow">→</span>
                             </span>
-
                         </button>
-
-
                     </div>
-
                 </section>
-
-
             </section>
 
-
-            <!-- =================================
-                 DEVICE WORKSPACE
-                 CONTINUED IN PART 02
-            ================================== -->
-
-            <section
-                class="device-workspace hidden"
-                id="deviceWorkspace"
-                aria-live="polite"
-            >
+            <!-- DEVICE WORKSPACE -->
+            <section class="device-workspace hidden" id="deviceWorkspace" aria-live="polite">
 
                 <!-- =================================
-                     CAMERA WORKSPACE
+                     CAMERA WORKSPACE (SURVEILLANCE)
                 ================================== -->
-
-                <div
-                    class="workspace-panel camera-workspace hidden"
-                    id="cameraWorkspace"
-                >
-
+                <div class="workspace-panel camera-workspace hidden" id="cameraWorkspace">
                     <div class="workspace-header">
-
-                        <button
-                            type="button"
-                            class="back-button"
-                            id="cameraBackButton"
-                        >
+                        <button type="button" class="back-button" id="cameraBackButton">
                             <span aria-hidden="true">←</span>
                             BACK TO DASHBOARD
                         </button>
 
                         <div class="workspace-heading">
-
-                            <span class="section-eyebrow">
-                                CAMERA DEVICE
-                            </span>
-
-                            <h2>
-                                Surveillance Center
-                            </h2>
-
-                            <p>
-                                Configure your camera and
-                                establish a private connection.
-                            </p>
-
+                            <span class="section-eyebrow">CAMERA DEVICE</span>
+                            <h2>Surveillance Center</h2>
+                            <p>Configure camera, microphone permission, and temporary pairing code.</p>
                         </div>
 
-                        <span
-                            class="workspace-status"
-                            id="cameraStatus"
-                            aria-live="polite"
-                        >
-                            CAMERA OFFLINE
-                        </span>
-
+                        <span class="workspace-status" id="cameraStatus" aria-live="polite">CAMERA OFFLINE</span>
                     </div>
 
-
                     <div class="workspace-grid">
-
                         <div class="workspace-main-column">
-
-                            <!-- CAMERA PREVIEW -->
-
                             <div class="camera-preview-container">
+                                <div class="video-frame orientation-adaptive" id="localVideoFrame">
+                                    <video id="localVideo" class="camera-video" autoplay muted playsinline></video>
 
-                                <div class="video-frame">
-
-                                    <video
-                                        id="localVideo"
-                                        class="camera-video"
-                                        autoplay
-                                        muted
-                                        playsinline
-                                    ></video>
-
-
-                                    <div
-                                        class="video-placeholder"
-                                        id="cameraPlaceholder"
-                                    >
-
+                                    <div class="video-placeholder" id="cameraPlaceholder">
                                         <span class="placeholder-icon">
-
-                                            <svg
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                aria-hidden="true"
-                                            >
-
-                                                <rect
-                                                    x="3"
-                                                    y="6"
-                                                    width="13"
-                                                    height="12"
-                                                    rx="2"
-                                                    stroke="currentColor"
-                                                    stroke-width="1.5"
-                                                />
-
-                                                <path
-                                                    d="M16 10L21 7V17L16 14"
-                                                    stroke="currentColor"
-                                                    stroke-width="1.5"
-                                                    stroke-linejoin="round"
-                                                />
-
+                                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                                <rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.5" />
+                                                <path d="M16 10L21 7V17L16 14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
                                             </svg>
-
                                         </span>
-
-                                        <strong>
-                                            CAMERA PREVIEW
-                                        </strong>
-
-                                        <span>
-                                            Your camera preview will appear here.
-                                        </span>
-
+                                        <strong>CAMERA PREVIEW</strong>
+                                        <span>Your camera preview will appear here.</span>
                                     </div>
 
-
-                                    <!-- CAMERA LIVE INDICATOR -->
-
-                                    <div
-                                        class="video-live-indicator hidden"
-                                        id="cameraLiveIndicator"
-                                    >
-
+                                    <div class="video-live-indicator hidden" id="cameraLiveIndicator">
                                         <span></span>
                                         LIVE
-
                                     </div>
 
-
-                                    <!-- CAMERA MODE LABEL -->
-
-                                    <div
-                                        class="camera-mode-label"
-                                        id="cameraPreviewMode"
-                                    >
-                                        CAMERA NOT SELECTED
-                                    </div>
-
+                                    <div class="camera-mode-label" id="cameraPreviewMode">CAMERA NOT SELECTED</div>
                                 </div>
-
                             </div>
 
+                            <!-- SURVEILLANCE SUMMARY STRIP (REPLACES SIDEBAR IN CAMERA MODE) -->
+                            <div class="surveillance-info-strip" id="surveillanceInfoStrip">
+                                <div class="info-strip-item">
+                                    <span>Location</span>
+                                    <strong id="cameraLocationValue">Peshawar, PK</strong>
+                                </div>
+                                <div class="info-strip-item">
+                                    <span>Local Date & Time</span>
+                                    <strong id="cameraLiveDateTime" class="tabular-number">--</strong>
+                                </div>
+                                <div class="info-strip-item">
+                                    <span>Microphone</span>
+                                    <strong id="cameraMicStatusText">OFF</strong>
+                                </div>
+                                <div class="info-strip-item">
+                                    <span>Orientation</span>
+                                    <strong id="cameraOrientationText">AUTO</strong>
+                                </div>
+                            </div>
                         </div>
 
-
                         <div class="workspace-side-column">
-
-                            <!-- CAMERA CONTROLS -->
-
                             <div class="camera-controls-panel">
-
                                 <div class="panel-heading">
-
                                     <div>
-                                        <span class="section-eyebrow">
-                                            CONFIGURATION
-                                        </span>
-
-                                        <h3>
-                                            Camera Settings
-                                        </h3>
+                                        <span class="section-eyebrow">CONFIGURATION</span>
+                                        <h3>Camera & Audio Settings</h3>
                                     </div>
-
+                                    <button type="button" class="info-icon-button" data-info-key="surveillanceAudio" aria-label="Information about surveillance microphone">ⓘ</button>
                                 </div>
-
-
-                                <!-- CAMERA DEVICE SELECT -->
 
                                 <div class="form-group">
-
-                                    <label for="cameraSelect">
-                                        Camera Device
-                                    </label>
-
-                                    <select
-                                        id="cameraSelect"
-                                        name="cameraSelect"
-                                    >
-
-                                        <option value="">
-                                            Detecting available cameras...
-                                        </option>
-
+                                    <label for="cameraSelect">Camera Device</label>
+                                    <select id="cameraSelect" name="cameraSelect">
+                                        <option value="">Detecting available cameras...</option>
                                     </select>
-
-                                    <span class="field-description">
-                                        Select an available camera device.
-                                    </span>
-
+                                    <span class="field-description">Select an available camera device.</span>
                                 </div>
-
-
-                                <!-- CAMERA FACING MODE -->
 
                                 <div class="form-group">
-
-                                    <label for="cameraFacing">
-                                        Camera Direction
-                                    </label>
-
-                                    <select
-                                        id="cameraFacing"
-                                        name="cameraFacing"
-                                    >
-
-                                        <option value="environment">
-                                            Back Camera
-                                        </option>
-
-                                        <option value="user">
-                                            Front Camera
-                                        </option>
-
+                                    <label for="cameraFacing">Camera Direction</label>
+                                    <select id="cameraFacing" name="cameraFacing">
+                                        <option value="environment">Back Camera</option>
+                                        <option value="user">Front Camera</option>
                                     </select>
-
-                                    <span class="field-description">
-                                        Choose front or rear camera when supported.
-                                    </span>
-
+                                    <span class="field-description">Orientation adapts automatically to horizontal or vertical framing.</span>
                                 </div>
 
-
-                                <!-- CAMERA ACTIONS -->
+                                <!-- MICROPHONE PERMISSION / TOGGLE -->
+                                <div class="mic-control-box">
+                                    <div class="mic-control-copy">
+                                        <strong>Surveillance Microphone</strong>
+                                        <span id="micPermissionHint">Allow microphone to send live sound to viewer</span>
+                                    </div>
+                                    <button type="button" class="mic-toggle-button" id="cameraMicToggleButton" aria-pressed="false">
+                                        MIC OFF
+                                    </button>
+                                </div>
 
                                 <div class="camera-action-buttons">
-
-                                    <button
-                                        type="button"
-                                        class="primary-button"
-                                        id="cameraStartButton"
-                                    >
+                                    <button type="button" class="primary-button" id="cameraStartButton">
                                         <span aria-hidden="true">▶</span>
                                         START CAMERA
                                     </button>
 
-
-                                    <button
-                                        type="button"
-                                        class="secondary-button"
-                                        id="cameraStopButton"
-                                        disabled
-                                    >
+                                    <button type="button" class="secondary-button" id="cameraStopButton" disabled>
                                         STOP CAMERA
                                     </button>
-
                                 </div>
-
                             </div>
-
 
                             <!-- PAIRING CODE PANEL -->
-
                             <div class="pairing-panel" id="cameraPairingPanel">
-
                                 <div class="panel-heading">
-
                                     <div>
-
-                                        <span class="section-eyebrow">
-                                            DEVICE AUTHORIZATION
-                                        </span>
-
-                                        <h3>
-                                            Connect Monitoring Device
-                                        </h3>
-
+                                        <span class="section-eyebrow">DEVICE AUTHORIZATION</span>
+                                        <h3>Connect Monitoring Device</h3>
                                     </div>
-
-                                    <span class="security-symbol">
-                                        SECURE
-                                    </span>
-
+                                    <div class="panel-heading-actions">
+                                        <span class="security-symbol">SECURE</span>
+                                        <button type="button" class="info-icon-button" data-info-key="pairingLifecycle" aria-label="Information about pairing code lifecycle">ⓘ</button>
+                                    </div>
                                 </div>
-
 
                                 <p class="pairing-description">
-
-                                    Start your camera first. A temporary
-                                    pairing code will be generated for
-                                    private device pairing.
-
+                                    Start your camera to generate a temporary 6-digit code. It expires automatically or disappears once used.
                                 </p>
 
-
-                                <div class="pairing-code-container">
-
-                                    <span class="pairing-code-label">
-                                        YOUR PAIRING CODE
-                                    </span>
-
-                                    <div
-                                        class="pairing-code"
-                                        id="cameraPairingCode"
-                                        aria-live="polite"
-                                    >
-                                        ------
-
-                                    </div>
-
-                                    <span
-                                        class="pairing-code-expiry"
-                                        id="pairingCodeExpiry"
-                                    >
-                                        WAITING FOR CAMERA
-                                    </span>
-
+                                <div class="pairing-code-container" id="pairingCodeContainer">
+                                    <span class="pairing-code-label">YOUR PAIRING CODE</span>
+                                    <div class="pairing-code" id="cameraPairingCode" aria-live="polite">------</div>
+                                    <span class="pairing-code-expiry" id="pairingCodeExpiry">WAITING FOR CAMERA</span>
                                 </div>
 
-
-                                <div
-                                    class="pairing-message"
-                                    id="cameraPairingMessage"
-                                    role="status"
-                                    aria-live="polite"
-                                >
-                                    No monitoring device connected.
-
+                                <div class="pairing-message" id="cameraPairingMessage" role="status" aria-live="polite">
+                                    No active pairing code.
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
-
-
                 </div>
 
-
                 <!-- =================================
-                     VIEWER WORKSPACE
+                     VIEWER WORKSPACE (LIVE MONITORING)
                 ================================== -->
-
-                <div
-                    class="workspace-panel viewer-workspace hidden"
-                    id="viewerWorkspace"
-                >
-
+                <div class="workspace-panel viewer-workspace hidden" id="viewerWorkspace">
                     <div class="workspace-header">
-
-                        <button
-                            type="button"
-                            class="back-button"
-                            id="viewerBackButton"
-                        >
+                        <button type="button" class="back-button" id="viewerBackButton">
                             <span aria-hidden="true">←</span>
                             BACK TO DASHBOARD
                         </button>
 
-
                         <div class="workspace-heading">
-
-                            <span class="section-eyebrow">
-                                MONITORING DEVICE
-                            </span>
-
-                            <h2>
-                                Live Monitoring Center
-                            </h2>
-
-                            <p>
-                                Connect to your authorized camera
-                                device to view its live video.
-                            </p>
-
+                            <span class="section-eyebrow">MONITORING DEVICE</span>
+                            <h2>Live Monitoring Center</h2>
+                            <p>Monitor 1 up to 6 paired cameras with adaptive orientation and sound controls.</p>
                         </div>
 
-
-                        <span
-                            class="workspace-status"
-                            id="viewerStatus"
-                            aria-live="polite"
-                        >
-                            DISCONNECTED
-                        </span>
-
+                        <div class="viewer-header-actions">
+                            <button type="button" class="add-camera-button" id="addAnotherDeviceButton">
+                                + ADD ANOTHER DEVICE (<span id="activeCameraCountBadge">0</span>/6)
+                            </button>
+                            <button type="button" class="info-icon-button" data-info-key="multiCamera" aria-label="Information about multi-camera monitoring">ⓘ</button>
+                            <span class="workspace-status" id="viewerStatus" aria-live="polite">DISCONNECTED</span>
+                        </div>
                     </div>
 
-
-                    <div class="workspace-grid">
-
-                        <div class="workspace-main-column">
-
-                            <!-- VIEWER VIDEO DISPLAY -->
-
-                            <div class="monitoring-display-container">
-
-                                <div class="video-frame monitoring-video-frame">
-
-                                    <video
-                                        id="remoteVideo"
-                                        class="monitoring-video"
-                                        autoplay
-                                        playsinline
-                                    ></video>
-
-
-                                    <div
-                                        class="monitoring-placeholder"
-                                        id="viewerPlaceholder"
-                                    >
-
-                                        <span class="placeholder-icon">
-
-                                            <svg
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                aria-hidden="true"
-                                            >
-
-                                                <rect
-                                                    x="2"
-                                                    y="3"
-                                                    width="20"
-                                                    height="14"
-                                                    rx="2"
-                                                    stroke="currentColor"
-                                                    stroke-width="1.5"
-                                                />
-
-                                                <path
-                                                    d="M8 21H16"
-                                                    stroke="currentColor"
-                                                    stroke-width="1.5"
-                                                    stroke-linecap="round"
-                                                />
-
-                                                <path
-                                                    d="M12 17V21"
-                                                    stroke="currentColor"
-                                                    stroke-width="1.5"
-                                                    stroke-linecap="round"
-                                                />
-
-                                            </svg>
-
-                                        </span>
-
-                                        <strong>
-                                            LIVE MONITORING
-                                        </strong>
-
-                                        <span>
-                                            Waiting for an authorized camera connection.
-                                        </span>
-
-                                    </div>
-
-
-                                    <div
-                                        class="monitoring-live-indicator hidden"
-                                        id="viewerLiveIndicator"
-                                    >
-
-                                        <span></span>
-                                        LIVE FEED
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="workspace-side-column">
-
-                            <!-- VIEWER CONNECTION PANEL -->
-
-                            <div class="viewer-connection-panel">
-
+                    <div class="viewer-main-layout">
+                        <div class="viewer-feeds-column">
+                            <!-- CONNECTION SETUP / ADD CAMERA CARD -->
+                            <div class="viewer-connection-panel" id="viewerPairingCard">
                                 <div class="panel-heading">
-
                                     <div>
-
-                                        <span class="section-eyebrow">
-                                            CONNECTION SETUP
-                                        </span>
-
-                                        <h3>
-                                            Pair Camera Device
-                                        </h3>
-
+                                        <span class="section-eyebrow">CONNECTION SETUP</span>
+                                        <h3>Pair Camera Device</h3>
                                     </div>
-
+                                    <span class="slot-counter-pill" id="slotCounterText">Max 6 Cameras</span>
                                 </div>
-
 
                                 <p class="pairing-description">
-
-                                    Enter the six-digit code displayed
-                                    on your camera device.
-
+                                    Enter the six-digit pairing code displayed on the surveillance camera device.
                                 </p>
 
+                                <div class="viewer-pairing-row">
+                                    <div class="form-group viewer-code-group">
+                                        <label for="viewerPairingCode">Six-Digit Pairing Code</label>
+                                        <input
+                                            type="text"
+                                            id="viewerPairingCode"
+                                            name="viewerPairingCode"
+                                            inputmode="numeric"
+                                            autocomplete="one-time-code"
+                                            maxlength="6"
+                                            minlength="6"
+                                            pattern="[0-9]{6}"
+                                            placeholder="000000"
+                                            aria-describedby="viewerPairingHelp"
+                                        >
+                                        <span class="field-description" id="viewerPairingHelp">
+                                            Code is consumed upon connection and removed from camera view.
+                                        </span>
+                                    </div>
 
-                                <!-- PAIRING CODE INPUT -->
-
-                                <div class="form-group">
-
-                                    <label for="viewerPairingCode">
-                                        Six-Digit Pairing Code
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        id="viewerPairingCode"
-                                        name="viewerPairingCode"
-                                        inputmode="numeric"
-                                        autocomplete="one-time-code"
-                                        maxlength="6"
-                                        minlength="6"
-                                        pattern="[0-9]{6}"
-                                        placeholder="000000"
-                                        aria-describedby="viewerPairingHelp"
-                                    >
-
-                                    <span
-                                        class="field-description"
-                                        id="viewerPairingHelp"
-                                    >
-                                        Enter the code shown on the camera device.
-
-                                    </span>
-
+                                    <div class="viewer-action-buttons">
+                                        <button type="button" class="primary-button" id="connectViewerButton">
+                                            CONNECT DEVICE
+                                        </button>
+                                        <button type="button" class="secondary-button" id="disconnectViewerButton" disabled>
+                                            DISCONNECT ALL
+                                        </button>
+                                    </div>
                                 </div>
 
-
-                                <!-- CONNECTION ACTION -->
-
-                                <div class="viewer-action-buttons">
-
-                                    <button
-                                        type="button"
-                                        class="primary-button"
-                                        id="connectViewerButton"
-                                    >
-                                        CONNECT DEVICE
-                                    </button>
-
-
-                                    <button
-                                        type="button"
-                                        class="secondary-button"
-                                        id="disconnectViewerButton"
-                                        disabled
-                                    >
-                                        DISCONNECT
-                                    </button>
-
-                                </div>
-
-
-                                <!-- CONNECTION FEEDBACK -->
-
-                                <div
-                                    class="viewer-connection-message"
-                                    id="viewerConnectionMessage"
-                                    role="status"
-                                    aria-live="polite"
-                                >
+                                <div class="viewer-connection-message" id="viewerConnectionMessage" role="status" aria-live="polite">
                                     No active connection.
-
                                 </div>
-
                             </div>
 
+                            <!-- MULTI-CAMERA LIVE GRID (1 TO 6 CAMERAS) -->
+                            <div class="multi-camera-grid cameras-count-0" id="multiCameraGrid">
+                                <div class="monitoring-placeholder empty-grid-placeholder" id="viewerPlaceholder">
+                                    <span class="placeholder-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                            <rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
+                                            <path d="M8 21H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                            <path d="M12 17V21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                        </svg>
+                                    </span>
+                                    <strong>LIVE MONITORING</strong>
+                                    <span>Enter a 6-digit pairing code above to connect a camera (1 to 6 supported).</span>
+                                </div>
+                            </div>
                         </div>
 
+                        <!-- =================================
+                             LIVE MONITORING SIDEBAR (VIEWER ONLY)
+                        ================================== -->
+                        <aside class="monitoring-sidebar" id="monitoringSidebar" aria-label="Monitoring information and controls">
+                            <div class="sidebar-header">
+                                <div class="sidebar-brand">
+                                    <span class="sidebar-brand-mark">ASP</span>
+                                    <div>
+                                        <strong>SECURE VISION</strong>
+                                        <span>MONITORING SIDEBAR</span>
+                                    </div>
+                                </div>
+
+                                <button type="button" class="sidebar-collapse-button" id="sidebarToggle" aria-label="Collapse monitoring sidebar" aria-expanded="true">
+                                    ←
+                                </button>
+                            </div>
+
+                            <!-- CONNECTION INFO -->
+                            <section class="sidebar-section">
+                                <div class="sidebar-section-top">
+                                    <span class="sidebar-section-label">CONNECTION</span>
+                                    <button type="button" class="info-icon-button small" data-info-key="connectionStats" aria-label="Connection info">ⓘ</button>
+                                </div>
+
+                                <div class="sidebar-status-row">
+                                    <span class="status-dot" id="connectionStatusDot"></span>
+                                    <span id="connectionStatus" aria-live="polite">DISCONNECTED</span>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Active Cameras</span>
+                                    <strong id="sidebarActiveCameras" class="tabular-number">0 / 6</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Connection Duration</span>
+                                    <strong id="connectionTimer" class="tabular-number">00:00:00</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Connection Type</span>
+                                    <strong id="connectionType">NOT CONNECTED</strong>
+                                </div>
+                            </section>
+
+                            <!-- LIVE DEVICE INFORMATION -->
+                            <section class="sidebar-section">
+                                <div class="sidebar-section-top">
+                                    <span class="sidebar-section-label">LIVE DEVICE & LOCATION</span>
+                                    <button type="button" class="info-icon-button small" data-info-key="liveTelemetry" aria-label="Live location and time info">ⓘ</button>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Camera Mode</span>
+                                    <strong id="cameraModeValue">UNKNOWN</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Frame Rate</span>
+                                    <strong id="fpsValue" class="tabular-number">--</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Camera Battery</span>
+                                    <strong id="batteryValue">UNAVAILABLE</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>City / Location</span>
+                                    <strong id="cityValue">Peshawar, PK</strong>
+                                </div>
+
+                                <div class="sidebar-information-item">
+                                    <span>Local Date & Time</span>
+                                    <strong id="liveDateTime" class="tabular-number">--</strong>
+                                </div>
+                            </section>
+
+                            <!-- AUDIO & DISPLAY SETTINGS -->
+                            <section class="sidebar-section">
+                                <div class="sidebar-section-top">
+                                    <span class="sidebar-section-label">AUDIO & DISPLAY</span>
+                                    <button type="button" class="info-icon-button small" data-info-key="displayModes" aria-label="Display modes info">ⓘ</button>
+                                </div>
+
+                                <!-- VIEWER SOUND CONTROL -->
+                                <div class="sidebar-control-row">
+                                    <div class="sidebar-control-text">
+                                        <strong>Viewer Sound</strong>
+                                        <span id="viewerSoundStatusLabel">Muted / Controlled</span>
+                                    </div>
+                                    <button type="button" class="toggle-control" id="viewerSoundButton" role="switch" aria-checked="false" aria-label="Toggle Viewer Sound">
+                                        <span></span>
+                                    </button>
+                                </div>
+
+                                <!-- CLEAN MODE -->
+                                <div class="sidebar-control-row">
+                                    <div class="sidebar-control-text">
+                                        <strong>Clean Mode</strong>
+                                        <span>Distraction-free view</span>
+                                    </div>
+                                    <button type="button" class="toggle-control" id="cleanModeButton" role="switch" aria-checked="false" aria-label="Clean Mode">
+                                        <span></span>
+                                    </button>
+                                </div>
+
+                                <!-- FULLSCREEN -->
+                                <button type="button" class="sidebar-action-button" id="fullscreenButton">
+                                    <span>Fullscreen</span>
+                                    <span aria-hidden="true">⛶</span>
+                                </button>
+
+                                <!-- FIT SCREEN -->
+                                <div class="form-group sidebar-form-group">
+                                    <label for="fitModeSelect">Video Fit</label>
+                                    <select id="fitModeSelect" name="fitModeSelect">
+                                        <option value="contain">Contain - Full Frame</option>
+                                        <option value="cover">Cover - Fill Frame</option>
+                                    </select>
+                                </div>
+
+                                <!-- NIGHT MODE -->
+                                <div class="sidebar-control-row">
+                                    <div class="sidebar-control-text">
+                                        <strong>Night Mode</strong>
+                                        <span>Low-light corporate theme</span>
+                                    </div>
+                                    <button type="button" class="toggle-control" id="nightModeButton" role="switch" aria-checked="false" aria-label="Night Mode">
+                                        <span></span>
+                                    </button>
+                                </div>
+                            </section>
+
+                            <!-- CONNECTION SETTINGS -->
+                            <section class="sidebar-section">
+                                <span class="sidebar-section-label">CONNECTION SETTINGS</span>
+
+                                <div class="sidebar-control-row">
+                                    <div class="sidebar-control-text">
+                                        <strong>Auto Reconnect</strong>
+                                        <span>Controlled retry</span>
+                                    </div>
+                                    <button type="button" class="toggle-control" id="autoReconnectToggle" role="switch" aria-checked="false" aria-label="Auto Reconnect">
+                                        <span></span>
+                                    </button>
+                                </div>
+
+                                <div class="sidebar-control-row">
+                                    <div class="sidebar-control-text">
+                                        <strong>Privacy Indicator</strong>
+                                        <span>Active stream status</span>
+                                    </div>
+                                    <span class="privacy-indicator" id="privacyIndicator">OFF</span>
+                                </div>
+                            </section>
+
+                            <div class="sidebar-footer">
+                                <span>ASP SECURE VISION</span>
+                                <span>PRIVATE MONITORING</span>
+                            </div>
+                        </aside>
                     </div>
-
-
                 </div>
 
-                <!-- =================================
-                     LIVE MONITORING SIDEBAR
-                ================================== -->
-
-                <aside
-                    class="monitoring-sidebar hidden"
-                    id="monitoringSidebar"
-                    aria-label="Monitoring information and controls"
-                >
-
-                    <!-- SIDEBAR HEADER -->
-
-                    <div class="sidebar-header">
-
-                        <div class="sidebar-brand">
-
-                            <span class="sidebar-brand-mark">
-                                ASP
-                            </span>
-
-                            <div>
-                                <strong>SECURE VISION</strong>
-                                <span>MONITORING PANEL</span>
-                            </div>
-
-                        </div>
-
-
-                        <button
-                            type="button"
-                            class="sidebar-collapse-button"
-                            id="sidebarToggle"
-                            aria-label="Collapse monitoring sidebar"
-                            aria-expanded="true"
-                        >
-                            ←
-                        </button>
-
-                    </div>
-
-
-                    <!-- CONNECTION INFORMATION -->
-
-                    <section class="sidebar-section">
-
-                        <span class="sidebar-section-label">
-                            CONNECTION
-                        </span>
-
-                        <div class="sidebar-status-row">
-
-                            <span class="status-dot" id="connectionStatusDot"></span>
-
-                            <span
-                                id="connectionStatus"
-                                aria-live="polite"
-                            >
-                                DISCONNECTED
-                            </span>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Connection Duration</span>
-
-                            <strong
-                                id="connectionTimer"
-                                class="tabular-number"
-                            >
-                                00:00:00
-                            </strong>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Connection Type</span>
-
-                            <strong id="connectionType">
-                                NOT CONNECTED
-                            </strong>
-
-                        </div>
-
-                    </section>
-
-
-                    <!-- LIVE DEVICE INFORMATION -->
-
-                    <section class="sidebar-section">
-
-                        <span class="sidebar-section-label">
-                            DEVICE INFORMATION
-                        </span>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Camera Mode</span>
-
-                            <strong id="cameraModeValue">
-                                UNKNOWN
-                            </strong>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Frame Rate</span>
-
-                            <strong
-                                id="fpsValue"
-                                class="tabular-number"
-                            >
-                                --
-                            </strong>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Camera Battery</span>
-
-                            <strong id="batteryValue">
-                                UNAVAILABLE
-                            </strong>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Location</span>
-
-                            <strong id="cityValue">
-                                UNAVAILABLE
-                            </strong>
-
-                        </div>
-
-
-                        <div class="sidebar-information-item">
-
-                            <span>Local Date & Time</span>
-
-                            <strong
-                                id="liveDateTime"
-                                class="tabular-number"
-                            >
-                                --
-                            </strong>
-
-                        </div>
-
-                    </section>
-
-
-                    <!-- DISPLAY SETTINGS -->
-
-                    <section class="sidebar-section">
-
-                        <span class="sidebar-section-label">
-                            DISPLAY SETTINGS
-                        </span>
-
-
-                        <!-- CLEAN MODE -->
-
-                        <div class="sidebar-control-row">
-
-                            <div class="sidebar-control-text">
-
-                                <strong>Clean Mode</strong>
-
-                                <span>
-                                    Video only display
-                                </span>
-
-                            </div>
-
-                            <button
-                                type="button"
-                                class="toggle-control"
-                                id="cleanModeButton"
-                                role="switch"
-                                aria-checked="false"
-                                aria-label="Clean Mode"
-                            >
-
-                                <span></span>
-
-                            </button>
-
-                        </div>
-
-
-                        <!-- FULLSCREEN -->
-
-                        <button
-                            type="button"
-                            class="sidebar-action-button"
-                            id="fullscreenButton"
-                        >
-
-                            <span>Fullscreen</span>
-
-                            <span aria-hidden="true">⛶</span>
-
-                        </button>
-
-
-                        <!-- FIT SCREEN -->
-
-                        <div class="form-group sidebar-form-group">
-
-                            <label for="fitModeSelect">
-                                Video Fit
-                            </label>
-
-                            <select
-                                id="fitModeSelect"
-                                name="fitModeSelect"
-                            >
-
-                                <option value="contain">
-                                    Contain - Full Video
-                                </option>
-
-                                <option value="cover">
-                                    Cover - Fill Screen
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <!-- NIGHT MODE -->
-
-                        <div class="sidebar-control-row">
-
-                            <div class="sidebar-control-text">
-
-                                <strong>Night Mode</strong>
-
-                                <span>
-                                    Low-light interface
-                                </span>
-
-                            </div>
-
-                            <button
-                                type="button"
-                                class="toggle-control"
-                                id="nightModeButton"
-                                role="switch"
-                                aria-checked="false"
-                                aria-label="Night Mode"
-                            >
-
-                                <span></span>
-
-                            </button>
-
-                        </div>
-
-                    </section>
-
-
-                    <!-- CONNECTION SETTINGS -->
-
-                    <section class="sidebar-section">
-
-                        <span class="sidebar-section-label">
-                            CONNECTION SETTINGS
-                        </span>
-
-
-                        <!-- AUTO RECONNECT -->
-
-                        <div class="sidebar-control-row">
-
-                            <div class="sidebar-control-text">
-
-                                <strong>Auto Reconnect</strong>
-
-                                <span>
-                                    Controlled retry
-                                </span>
-
-                            </div>
-
-                            <button
-                                type="button"
-                                class="toggle-control"
-                                id="autoReconnectToggle"
-                                role="switch"
-                                aria-checked="false"
-                                aria-label="Auto Reconnect"
-                            >
-
-                                <span></span>
-
-                            </button>
-
-                        </div>
-
-
-                        <!-- PRIVACY INDICATOR -->
-
-                        <div class="sidebar-control-row">
-
-                            <div class="sidebar-control-text">
-
-                                <strong>Privacy Indicator</strong>
-
-                                <span>
-                                    Show active camera status
-                                </span>
-
-                            </div>
-
-                            <span
-                                class="privacy-indicator"
-                                id="privacyIndicator"
-                            >
-                                OFF
-                            </span>
-
-                        </div>
-
-                    </section>
-
-
-                    <!-- SIDEBAR FOOTER -->
-
-                    <div class="sidebar-footer">
-
-                        <span>
-                            ASP SECURE VISION
-                        </span>
-
-                        <span>
-                            PRIVATE MONITORING
-                        </span>
-
-                    </div>
-
-                </aside>
-
-
-                <!-- =================================
-                     SIDEBAR REOPEN CONTROL
-                ================================== -->
-
-                <button
-                    type="button"
-                    class="sidebar-reopen-button hidden"
-                    id="sidebarReopenButton"
-                    aria-label="Open monitoring sidebar"
-                >
+                <!-- SIDEBAR REOPEN BUTTON -->
+                <button type="button" class="sidebar-reopen-button hidden" id="sidebarReopenButton" aria-label="Open monitoring sidebar">
                     →
                 </button>
 
-
-                <!-- =================================
-                     APPLICATION NOTIFICATION
-                ================================== -->
-
-                <div
-                    class="notification-container"
-                    id="notificationContainer"
-                    aria-live="polite"
-                    aria-atomic="true"
-                >
-
-                    <div
-                        class="notification-message"
-                        id="notificationMessage"
-                    ></div>
-
-                </div>
-
-
-                <!-- =================================
-                     CONFIRMATION DIALOG
-                ================================== -->
-
-                <dialog
-                    class="confirmation-dialog"
-                    id="confirmationDialog"
-                    aria-labelledby="confirmationTitle"
-                >
-
+                <!-- INFO POPOVER MODAL -->
+                <dialog class="info-dialog" id="infoDialog" aria-labelledby="infoDialogTitle">
                     <div class="dialog-content">
-
-                        <span class="dialog-eyebrow">
-                            ASP SECURE VISION
-                        </span>
-
-                        <h3 id="confirmationTitle">
-                            Confirm Action
-                        </h3>
-
-                        <p id="confirmationMessage">
-                            Are you sure you want to continue?
-                        </p>
-
-
+                        <span class="dialog-eyebrow">FEATURE GUIDE</span>
+                        <h3 id="infoDialogTitle">Feature Details</h3>
+                        <p id="infoDialogDescription"></p>
                         <div class="dialog-actions">
-
-                            <button
-                                type="button"
-                                class="secondary-button"
-                                id="dialogCancelButton"
-                            >
-                                CANCEL
-                            </button>
-
-                            <button
-                                type="button"
-                                class="primary-button"
-                                id="dialogConfirmButton"
-                            >
-                                CONFIRM
-                            </button>
-
+                            <button type="button" class="primary-button" id="infoDialogCloseButton">GOT IT</button>
                         </div>
-
                     </div>
-
                 </dialog>
 
+                <!-- CONFIRMATION DIALOG -->
+                <dialog class="confirmation-dialog" id="confirmationDialog" aria-labelledby="confirmationTitle">
+                    <div class="dialog-content">
+                        <span class="dialog-eyebrow">ASP SECURE VISION</span>
+                        <h3 id="confirmationTitle">Confirm Action</h3>
+                        <p id="confirmationMessage">Are you sure you want to continue?</p>
+                        <div class="dialog-actions">
+                            <button type="button" class="secondary-button" id="dialogCancelButton">CANCEL</button>
+                            <button type="button" class="primary-button" id="dialogConfirmButton">CONFIRM</button>
+                        </div>
+                    </div>
+                </dialog>
             </section>
-
         </main>
 
+        <!-- NOTIFICATION TOAST -->
+        <div class="notification-container" id="notificationContainer" aria-live="polite" aria-atomic="true">
+            <div class="notification-message" id="notificationMessage"></div>
+        </div>
 
         <!-- =========================================
-             APPLICATION FOOTER
+             CORPORATE BOTTOM BAR / FOOTER
         ========================================== -->
-
         <footer class="main-footer" id="mainFooter">
-
             <div class="footer-content">
-
-                <!-- FOOTER BRAND -->
-
-                <div class="footer-brand">
-
-                    <span class="footer-brand-mark">
-                        ASP
-                    </span>
-
-                    <div class="footer-brand-information">
-
-                        <strong>
-                            ASP SECURE VISION
-                        </strong>
-
-                        <span>
-                            PRIVATE LIVE MONITORING SYSTEM
-                        </span>
-
+                <div class="footer-top-bar">
+                    <div class="footer-brand">
+                        <span class="footer-brand-mark">ASP</span>
+                        <div class="footer-brand-information">
+                            <strong>ASP SECURE VISION</strong>
+                            <span>PRIVATE LIVE MONITORING SYSTEM</span>
+                        </div>
                     </div>
 
+                    <div class="footer-creator">
+                        <span class="footer-section-label">ARCHITECTED BY</span>
+                        <strong>ABDULLAH SHAH PARACHA</strong>
+                        <span>Founder & System Developer</span>
+                    </div>
                 </div>
-
-
-                <!-- CREATOR INFORMATION -->
-
-                <div class="footer-creator">
-
-                    <span class="footer-section-label">
-                        CREATED BY
-                    </span>
-
-                    <strong>
-                        ABDULLAH SHAH PARACHA
-                    </strong>
-
-                    <span>
-                        Creator / Founder / Developer
-                    </span>
-
-                    <span>
-                        ICS Second-Year Student
-                    </span>
-
-                    <span>
-                        AI-Assisted Development
-                    </span>
-
-                </div>
-
-
-                <!-- COPYRIGHT -->
 
                 <div class="footer-bottom">
-
-                    <span>
-                        © 2026 ASP Secure Vision.
-                        All Rights Reserved.
-                    </span>
-
-                    <span>
-                        ASP GROUP OF TECHNOLOGIES
-                    </span>
-
+                    <span>© 2026 ASP Secure Vision. All Rights Reserved.</span>
+                    <span>ASP GROUP OF TECHNOLOGIES</span>
                 </div>
-
             </div>
-
         </footer>
-
 
     </div>
 
-
-    <!-- =============================================
-         JAVASCRIPT APPLICATION
-    ============================================== -->
-
     <script src="script.js" defer></script>
-
 </body>
-
 </html>
