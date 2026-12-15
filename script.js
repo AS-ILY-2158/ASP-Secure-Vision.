@@ -2,7 +2,7 @@
 /* ASP SECURE VISION - VERSION 3 - script.js
    Flow: location + dynamic code -> permissions -> dashboard -> camera / monitoring.
    Signaling (Firebase) carries only connection setup data. Video and audio go directly device to device. */
- 
+
 /* FIREBASE CONFIGURATION (UNCHANGED FROM YOUR ORIGINAL CODE) */
 const FIREBASE_SIGNAL_CONFIG = Object.freeze({
     apiKey: "AIzaSyDWGVvovHyFHnoA0E0Z61S2gazDlwd5HNs",
@@ -14,11 +14,11 @@ const FIREBASE_SIGNAL_CONFIG = Object.freeze({
     appId: "1:530344887315:web:b524b75bdcbfc756e06be6",
     measurementId: "G-GZDNFP3XDL"
 });
- 
+
 const $ = (id) => document.getElementById(id);
 const TZ = "Asia/Karachi", MAX_CAMERAS = 6, CODE_TTL = 60, MAX_ATTEMPTS = 5, LOCK_MS = 300000, GATE_KEY = "asv_gate";
 const RTC_CONFIG = { iceServers: [] }; /* no STUN/TURN: media stays on the local network */
- 
+
 const REGIONS = {
     punjab: { n: "Punjab", c: ["Lahore", "Faisalabad", "Rawalpindi", "Multan"] },
     sindh: { n: "Sindh", c: ["Karachi", "Hyderabad", "Sukkur", "Larkana"] },
@@ -29,7 +29,7 @@ const REGIONS = {
     ict: { n: "Islamabad Capital Territory (Federal Capital)", c: [] }
 };
 const ISB = "Islamabad (Federal Capital)";
- 
+
 const INFO = {
     dynamicPasscode: ["Security Gate", "This gate protects the system. Choose your country, province or state, and city. The live local time then appears. Enter the access code for this moment. You have 5 attempts; after that the gate locks for 5 minutes."],
     locationSelect: ["Location", "Choose where you are. Your selection is shown live in the header together with the local date and time."],
@@ -44,18 +44,18 @@ const INFO = {
     displayModes: ["Audio and Display", "Control sound for all cameras, hide the interface with Clean Mode, use Fullscreen, choose Contain or Cover, or switch Night Mode."],
     connectionSettings: ["Connection Settings", "Auto Reconnect retries a dropped connection a few times with growing pauses. The privacy indicator shows when a live camera stream is active."]
 };
- 
-const S = { loc: null, db: null, auth: null, offset: 0, autoReconnect: false, sound: false, unlocked: false };
-const cam = { stream: null, pc: null, dc: null, ref: null, code: null, timer: null, used: false, mic: false, battery: null, pending: [], failTimer: null };
+
+const S = { loc: null, db: null, auth: null, offset: 0, autoReconnect: true, sound: false, unlocked: false };
+const cam = { stream: null, pc: null, dc: null, ref: null, code: null, timer: null, used: false, mic: true, facing: "environment", battery: null, pending: [], failTimer: null };
 const view = { sessions: new Map(), focus: null, seq: 0, startedAt: 0, ticker: null, statsTimer: null };
- 
+
 /* ---------- helpers ---------- */
 const text = (id, v) => { const e = $(id); if (e) e.textContent = v; };
 const show = (id, on) => $(id).classList.toggle("hidden", !on);
 const setToggle = (btn, on) => { btn.setAttribute("aria-checked", String(on)); btn.classList.toggle("active", on); };
 const storeGet = () => { try { return JSON.parse(localStorage.getItem(GATE_KEY)) || {}; } catch (e) { return {}; } };
 const storeSet = (v) => { try { localStorage.setItem(GATE_KEY, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
- 
+
 function notify(message) {
     const n = document.createElement("div");
     n.className = "notification-message";
@@ -63,7 +63,7 @@ function notify(message) {
     $("notificationContainer").appendChild(n);
     setTimeout(() => n.remove(), 4500);
 }
- 
+
 function confirmAction(title, message) {
     return new Promise((resolve) => {
         const d = $("confirmationDialog");
@@ -74,7 +74,7 @@ function confirmAction(title, message) {
         d.showModal();
     });
 }
- 
+
 /* ---------- clock (Pakistan time, 12-hour) ---------- */
 function clockParts(d = new Date()) {
     const o = {};
@@ -84,7 +84,7 @@ function clockParts(d = new Date()) {
 }
 const codeAt = (d) => { const p = clockParts(d); return p.hour + p.minute + p.day + p.month; };
 const validCodes = () => [codeAt(new Date()), codeAt(new Date(Date.now() - 60000))];
- 
+
 function tick() {
     const d = new Date(), p = clockParts(d);
     const time = `${p.hour}:${p.minute}:${p.second} ${(p.dayPeriod || "").toUpperCase()}`;
@@ -95,10 +95,10 @@ function tick() {
         text("liveDateTime", `${date} ${time}`); text("cameraLiveDateTime", `${date} ${time}`);
     }
 }
- 
+
 /* ---------- gate: location + dynamic code ---------- */
 const gate = { country: null, region: "", city: "", ticker: null };
- 
+
 function fillRegions() {
     const s = $("regionSelect");
     s.innerHTML = "";
@@ -129,7 +129,7 @@ function refreshGateState() {
         text("gateAttemptsText", `${MAX_ATTEMPTS} attempts remaining`);
     }
 }
- 
+
 function initGate() {
     $("countryList").addEventListener("click", (e) => {
         const b = e.target.closest(".country-option");
@@ -159,7 +159,7 @@ function initGate() {
             storeSet({ fails: 0, lockUntil: 0 });
             text("gateErrorMessage", ""); text("gateSuccessMessage", "Code entered successfully.");
             S.loc = { region: REGIONS[gate.region].n, city: gate.city === "Islamabad" ? ISB : gate.city };
-            setTimeout(() => { show("accessGateOverlay", false); show("permissionGateOverlay", true); }, 900);
+            setTimeout(async () => { show("accessGateOverlay", false); if (await permissionsGranted()) startApp(); else show("permissionGateOverlay", true); }, 900);
         } else {
             const fails = (st.fails || 0) + 1;
             storeSet(fails >= MAX_ATTEMPTS ? { fails, lockUntil: Date.now() + LOCK_MS } : { fails, lockUntil: 0 });
@@ -170,7 +170,7 @@ function initGate() {
     });
     refreshGateState();
 }
- 
+
 /* ---------- permissions ---------- */
 function setPerm(id, state) {
     const e = $(id);
@@ -180,6 +180,13 @@ function setPerm(id, state) {
 async function askMedia(constraints, id) {
     try { (await navigator.mediaDevices.getUserMedia(constraints)).getTracks().forEach((t) => t.stop()); setPerm(id, "granted"); return true; }
     catch (e) { setPerm(id, "denied"); return false; }
+}
+async function permissionsGranted() {
+    if (!navigator.permissions) return false;
+    try {
+        const r = await Promise.all(["camera", "microphone", "geolocation"].map((n) => navigator.permissions.query({ name: n })));
+        return r.every((p) => p.state === "granted");
+    } catch (e) { return false; }
 }
 async function requestPermissions() {
     const b = $("allowPermissionsButton");
@@ -200,16 +207,17 @@ async function requestPermissions() {
     b.textContent = "TRY AGAIN";
     text("permissionMessage", "All three permissions are required. Allow them in your browser's site settings, then try again.");
 }
- 
+
 function startApp() {
     S.unlocked = true;
     show("permissionGateOverlay", false);
     document.body.classList.remove("app-locked");
     const label = `${S.loc.city}, ${S.loc.region}, Pakistan`;
     text("headerLocationText", label); text("cameraLocationValue", label);
+    setToggle($("autoReconnectToggle"), S.autoReconnect);
     tick(); refreshDevices();
 }
- 
+
 /* ---------- Firebase signaling ---------- */
 function initFirebase() {
     if (!window.firebase || !firebase.database) return false;
@@ -241,7 +249,7 @@ async function newCode() {
     }
     throw new Error("code");
 }
- 
+
 /* ---------- camera device ---------- */
 async function refreshDevices() {
     try {
@@ -254,22 +262,22 @@ async function refreshDevices() {
 }
 function cameraConstraints() {
     const id = $("cameraSelect").value;
-    return { video: id ? { deviceId: { exact: id } } : { facingMode: { ideal: $("cameraFacing").value } }, audio: true };
+    return { video: id ? { deviceId: { exact: id } } : { facingMode: { ideal: cam.facing } }, audio: true };
 }
 function facingNow() {
     const t = cam.stream && cam.stream.getVideoTracks()[0];
     const f = t && t.getSettings().facingMode;
-    return f === "user" || f === "environment" ? f : ($("cameraSelect").value ? "unknown" : $("cameraFacing").value);
+    return f === "user" || f === "environment" ? f : ($("cameraSelect").value ? "unknown" : cam.facing);
 }
 const facingLabel = (f) => (f === "user" ? "FRONT" : f === "environment" ? "BACK" : "UNKNOWN");
- 
+
 function applyStream(stream) {
     cam.stream = stream;
     stream.getAudioTracks().forEach((t) => { t.enabled = cam.mic; });
     $("localVideo").srcObject = stream;
     show("cameraPlaceholder", false); show("cameraLiveIndicator", true);
     text("cameraPreviewMode", `${facingLabel(facingNow())} CAMERA`);
-    text("cameraStatus", "CAMERA LIVE");
+    text("cameraStatus", "CAMERA LIVE"); text("cameraMicStatusText", "LIVE");
 }
 async function getCameraStream() {
     try { return await navigator.mediaDevices.getUserMedia(cameraConstraints()); }
@@ -304,17 +312,17 @@ function stopCamera() {
     if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
     cam.stream = null; $("localVideo").srcObject = null;
     show("cameraPlaceholder", true); show("cameraLiveIndicator", false);
-    text("cameraStatus", "CAMERA OFFLINE"); text("cameraPreviewMode", "CAMERA NOT SELECTED");
+    text("cameraStatus", "CAMERA OFFLINE"); text("cameraMicStatusText", "OFF"); text("cameraPreviewMode", "CAMERA NOT SELECTED");
     text("cameraPairingCode", "------"); text("pairingCodeExpiry", "WAITING FOR CAMERA"); text("cameraPairingMessage", "No active pairing code.");
     $("cameraStartButton").disabled = false; $("cameraStopButton").disabled = true;
 }
 function closePeer(removeNode) {
-    if (cam.ref) { cam.ref.off(); cam.ref.child("answer").off(); if (removeNode) cam.ref.remove().catch(() => {}); }
+    if (cam.ref) { cam.ref.off(); ["answer", "viewerCandidates", "restart", "used"].forEach((k) => cam.ref.child(k).off()); if (removeNode) cam.ref.remove().catch(() => {}); }
     if (cam.dc) { try { cam.dc.close(); } catch (e) { /* closed */ } }
     if (cam.pc) cam.pc.close();
     cam.pc = cam.dc = cam.ref = null; cam.used = false; cam.pending = [];
 }
- 
+
 async function createPairing() {
     await ensureAuth();
     closePeer(true); clearInterval(cam.timer);
@@ -323,6 +331,12 @@ async function createPairing() {
     cam.stream.getTracks().forEach((t) => pc.addTrack(t, cam.stream));
     cam.dc = pc.createDataChannel("meta");
     cam.dc.onopen = sendMeta;
+    cam.dc.onmessage = (m) => {
+        try {
+            const c = JSON.parse(m.data);
+            if (c.cmd === "facing" && (c.value === "user" || c.value === "environment")) { cam.facing = c.value; $("cameraSelect").value = ""; restartStream(); }
+        } catch (e) { /* ignore invalid command */ }
+    };
     cam.code = await newCode();
     const ref = S.db.ref("signals/" + cam.code);
     cam.ref = ref;
@@ -340,7 +354,7 @@ async function createPairing() {
     await ref.set({ createdAt: firebase.database.ServerValue.TIMESTAMP, used: false, offer: sdp(offer) });
     ref.onDisconnect().remove();
     await pc.setLocalDescription(offer);
- 
+
     ref.child("answer").on("value", async (s) => {
         if (!s.exists() || pc.signalingState !== "have-local-offer") return;
         await pc.setRemoteDescription(s.val()); await flushCandidates(pc, cam.pending);
@@ -355,14 +369,14 @@ async function createPairing() {
     });
     ref.child("used").on("value", (s) => {
         if (s.val() === true && !cam.used) {
-            cam.used = true; clearInterval(cam.timer);
+            cam.used = true; clearInterval(cam.timer); ref.onDisconnect().cancel();
             text("cameraPairingCode", "------"); text("pairingCodeExpiry", "CODE USED"); text("cameraPairingMessage", "Code accepted. Connecting...");
         }
     });
     ref.on("value", (s) => {
         if (cam.used && !s.exists() && cam.pc === pc) { notify("Monitoring device disconnected."); createPairing().catch(() => {}); }
     });
- 
+
     let left = CODE_TTL;
     text("cameraPairingCode", cam.code.replace(/(\d{3})(\d{3})/, "$1 $2"));
     text("cameraPairingMessage", "Enter this code on the monitoring device.");
@@ -373,19 +387,11 @@ async function createPairing() {
         if (left <= 0) { clearInterval(cam.timer); if (!cam.used) createPairing().catch(() => {}); }
     }, 1000);
 }
- 
+
 function sendMeta() {
     if (!cam.dc || cam.dc.readyState !== "open") return;
     const b = cam.battery;
     cam.dc.send(JSON.stringify({ facing: facingNow(), mic: cam.mic, loc: S.loc ? `${S.loc.city}, ${S.loc.region}` : "", battery: b ? { level: b.level, charging: b.charging } : null }));
-}
-function setMic(on) {
-    cam.mic = on;
-    if (cam.stream) cam.stream.getAudioTracks().forEach((t) => { t.enabled = on; });
-    const b = $("cameraMicToggleButton");
-    b.textContent = on ? "MIC ON" : "MIC OFF"; b.setAttribute("aria-pressed", String(on));
-    text("cameraMicStatusText", on ? "ON" : "OFF");
-    sendMeta();
 }
 async function initBattery() {
     if (!navigator.getBattery) return;
@@ -395,11 +401,22 @@ async function initBattery() {
         setInterval(sendMeta, 20000);
     } catch (e) { /* battery information unavailable */ }
 }
- 
+
 /* ---------- monitoring device ---------- */
+function emptySlot() {
+    const d = document.createElement("div"); d.className = "empty-slot";
+    const a = document.createElement("strong"); a.textContent = "ASP SECURE VISION";
+    const b = document.createElement("span"); b.textContent = "Camera not connected";
+    const c = document.createElement("button"); c.type = "button"; c.className = "secondary-button"; c.textContent = "ADD ANOTHER DEVICE";
+    c.onclick = () => $("addAnotherDeviceButton").click();
+    d.append(a, b, c);
+    return d;
+}
 function layoutGrid() {
-    const n = view.sessions.size;
-    $("multiCameraGrid").className = `multi-camera-grid cameras-count-${n}`;
+    const n = view.sessions.size, slots = n === 0 ? 1 : [1, 2, 4, 4, 6, 6][n - 1], grid = $("multiCameraGrid");
+    grid.className = `multi-camera-grid slots-${slots}`;
+    grid.querySelectorAll(".empty-slot").forEach((e) => e.remove());
+    for (let i = n; n > 0 && i < slots; i++) grid.appendChild(emptySlot());
     show("viewerPlaceholder", n === 0);
     text("activeCameraCountBadge", n); text("sidebarActiveCameras", `${n} / ${MAX_CAMERAS}`);
     text("slotCounterText", n >= MAX_CAMERAS ? "All 6 slots used" : `Max ${MAX_CAMERAS} Cameras`);
@@ -412,8 +429,7 @@ function viewerState() {
     text("connectionStatus", label); text("viewerStatus", label);
     $("connectionStatusDot").classList.toggle("active", !!live);
     const p = $("privacyIndicator"); p.textContent = live ? "ON" : "OFF"; p.classList.toggle("active", !!live);
-    if (live && !view.startedAt) view.startedAt = Date.now();
-    if (!live && !view.sessions.size) { view.startedAt = 0; text("connectionTimer", "00:00:00"); }
+    if (!view.sessions.size) text("connectionTimer", "00:00:00");
     document.querySelector(".system-status-text").textContent = live ? "MONITORING LIVE" : "SYSTEM READY";
 }
 function paintFocus() {
@@ -422,29 +438,32 @@ function paintFocus() {
     text("cameraModeValue", s ? facingLabel(m.facing) : "UNKNOWN");
     text("batteryValue", m.battery ? `${Math.round(m.battery.level * 100)}%${m.battery.charging ? " (charging)" : ""}` : "UNAVAILABLE");
     text("cityValue", m.loc || "--");
-    if (!s) { text("fpsValue", "--"); text("connectionType", "NOT CONNECTED"); }
+    text("fpsValue", s && s.fps ? s.fps : "--");
+    text("connectionType", s && s.pc.connectionState === "connected" ? s.connType || "CONNECTED" : "NOT CONNECTED");
     view.sessions.forEach((x) => x.tile.classList.toggle("focused", x === s));
 }
 async function pollStats() {
-    const s = view.sessions.get(view.focus);
-    if (!s || s.pc.connectionState !== "connected") return;
-    try {
-        const stats = await s.pc.getStats();
-        let fps = null, local = null, pair = null;
-        stats.forEach((r) => {
-            if (r.type === "inbound-rtp" && r.kind === "video") {
-                if (typeof r.framesPerSecond === "number") fps = r.framesPerSecond;
-                else if (s.lastFrames != null) fps = (r.framesDecoded - s.lastFrames.n) / ((r.timestamp - s.lastFrames.t) / 1000);
-                s.lastFrames = { n: r.framesDecoded, t: r.timestamp };
-            }
-            if (r.type === "candidate-pair" && (r.nominated || r.state === "succeeded") && r.selected !== false) pair = r;
-        });
-        if (pair) stats.forEach((r) => { if (r.id === pair.localCandidateId) local = r; });
-        text("fpsValue", fps != null && isFinite(fps) ? `${Math.round(fps)} FPS` : "--");
-        text("connectionType", local ? (local.candidateType === "host" ? "DIRECT - LOCAL NETWORK" : "NON-LOCAL PATH") : "CONNECTED");
-    } catch (e) { text("fpsValue", "--"); }
+    for (const s of view.sessions.values()) {
+        if (s.pc.connectionState !== "connected") continue;
+        try {
+            const stats = await s.pc.getStats();
+            let fps = null, local = null, pair = null;
+            stats.forEach((r) => {
+                if (r.type === "inbound-rtp" && r.kind === "video") {
+                    if (typeof r.framesPerSecond === "number") fps = r.framesPerSecond;
+                    else if (s.lastFrames) fps = (r.framesDecoded - s.lastFrames.n) / ((r.timestamp - s.lastFrames.t) / 1000);
+                    s.lastFrames = { n: r.framesDecoded, t: r.timestamp };
+                }
+                if (r.type === "candidate-pair" && (r.nominated || r.state === "succeeded") && r.selected !== false) pair = r;
+            });
+            if (pair) stats.forEach((r) => { if (r.id === pair.localCandidateId) local = r; });
+            s.fps = fps != null && isFinite(fps) ? `${Math.round(fps)} FPS` : "--";
+            s.connType = local ? (local.candidateType === "host" ? "DIRECT - LOCAL NETWORK" : "NON-LOCAL PATH") : "CONNECTED";
+        } catch (e) { s.fps = "--"; }
+    }
+    paintFocus();
 }
- 
+
 function buildTile(id) {
     const tile = document.createElement("article");
     tile.className = "camera-feed-tile"; tile.dataset.orientation = "landscape";
@@ -458,16 +477,18 @@ function buildTile(id) {
     wrap.appendChild(video);
     const foot = document.createElement("div"); foot.className = "tile-footer";
     const info = document.createElement("span"); info.textContent = "CONNECTING";
-    const snd = document.createElement("button"); snd.type = "button"; snd.className = "secondary-button";
-    foot.append(info, snd);
+    const btns = document.createElement("div"); btns.className = "tile-buttons";
+    const mk = (label) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondary-button"; b.textContent = label; return b; };
+    const snd = mk(""), flip = mk("FRONT / BACK"), more = mk("DETAILS");
+    btns.append(snd, flip, more); foot.append(info, btns);
     tile.append(head, wrap, foot);
     const paintSound = () => { snd.textContent = video.muted ? "SOUND OFF" : "SOUND ON"; };
     paintSound();
     snd.onclick = () => { video.muted = !video.muted; paintSound(); };
     video.addEventListener("resize", () => { tile.dataset.orientation = video.videoHeight > video.videoWidth ? "portrait" : "landscape"; });
-    return { tile, video, info, rm, paintSound };
+    return { tile, video, info, rm, paintSound, flip, more };
 }
- 
+
 async function connectViewer() {
     const input = $("viewerPairingCode"), code = input.value.trim();
     const msg = (t) => text("viewerConnectionMessage", t);
@@ -488,7 +509,7 @@ async function connectViewer() {
     }
     $("connectViewerButton").disabled = false;
 }
- 
+
 async function createSession(code, ref, data) {
     const id = ++view.seq, pc = new RTCPeerConnection(RTC_CONFIG), t = buildTile(id);
     const sess = { id, code, pc, ref, tile: t.tile, video: t.video, info: t.info, meta: {}, retry: 0, pending: [], closing: false, lastN: null, timer: null, paintSound: t.paintSound };
@@ -497,17 +518,22 @@ async function createSession(code, ref, data) {
     layoutGrid(); viewerState();
     t.tile.addEventListener("click", () => { view.focus = id; paintFocus(); });
     t.rm.onclick = () => removeSession(id, true);
+    t.flip.onclick = () => {
+        if (sess.channel && sess.channel.readyState === "open") sess.channel.send(JSON.stringify({ cmd: "facing", value: sess.meta.facing === "user" ? "environment" : "user" }));
+        else notify("Camera is not connected.");
+    };
+    t.more.onclick = () => { view.focus = id; paintFocus(); setSidebar(true); };
     view.focus = id;
- 
+
     pc.ontrack = (e) => { t.video.srcObject = e.streams[0]; t.video.play().catch(() => {}); };
     pc.ondatachannel = (e) => {
-        e.channel.onmessage = (m) => { try { sess.meta = JSON.parse(m.data); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA${sess.meta.mic ? " - MIC ON" : ""}`; if (view.focus === id) paintFocus(); } catch (x) { /* ignore */ } };
+        sess.channel = e.channel; e.channel.onmessage = (m) => { try { sess.meta = JSON.parse(m.data); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA${sess.meta.mic ? " - MIC ON" : ""}`; if (view.focus === id) paintFocus(); } catch (x) { /* ignore */ } };
     };
     pc.onicecandidate = (e) => { if (e.candidate) ref.child("viewerCandidates").push(JSON.stringify(e.candidate)); };
     pc.onconnectionstatechange = () => {
         const st = pc.connectionState;
         t.tile.classList.toggle("is-live", st === "connected");
-        if (st === "connected") { sess.retry = 0; clearTimeout(sess.timer); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA`; }
+        if (st === "connected") { sess.startedAt = sess.startedAt || Date.now(); sess.retry = 0; clearTimeout(sess.timer); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA`; }
         if ((st === "failed" || st === "disconnected") && !sess.closing) scheduleRetry(sess);
         viewerState(); paintFocus();
     };
@@ -521,7 +547,7 @@ async function createSession(code, ref, data) {
         await ref.child("answer").set(sdp(a));
     });
     ref.on("value", (s) => { if (!s.exists() && !sess.closing) { notify(`Camera ${id} disconnected.`); removeSession(id, false); } });
- 
+
     await pc.setRemoteDescription(sdp(data.offer));
     await flushCandidates(pc, sess.pending);
     const answer = await pc.createAnswer();
@@ -529,7 +555,7 @@ async function createSession(code, ref, data) {
     await ref.update({ answer: sdp(answer), used: true });
     paintFocus();
 }
- 
+
 function scheduleRetry(sess) {
     clearTimeout(sess.timer);
     const delays = [3000, 6000, 12000];
@@ -538,7 +564,7 @@ function scheduleRetry(sess) {
     sess.info.textContent = `RECONNECTING (${sess.retry + 1}/${delays.length})`;
     sess.timer = setTimeout(() => { sess.retry += 1; sess.ref.child("restart").set(Date.now()).catch(() => {}); if (sess.pc.connectionState !== "connected") scheduleRetry(sess); }, delays[sess.retry]);
 }
- 
+
 function removeSession(id, removeNode) {
     const s = view.sessions.get(id);
     if (!s) return;
@@ -550,7 +576,7 @@ function removeSession(id, removeNode) {
     layoutGrid(); viewerState(); paintFocus();
 }
 const removeAllSessions = () => [...view.sessions.keys()].forEach((id) => removeSession(id, true));
- 
+
 /* ---------- navigation and display controls ---------- */
 function showWorkspace(kind) {
     show("home", false); show("deviceWorkspace", true);
@@ -582,7 +608,7 @@ function exitImmersive() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     syncImmersive();
 }
- 
+
 function initControls() {
     $("startSurveillance").onclick = () => showWorkspace("camera");
     $("liveMonitoring").onclick = () => showWorkspace("viewer");
@@ -590,9 +616,7 @@ function initControls() {
     $("viewerBackButton").onclick = () => goHome("viewer");
     $("cameraStartButton").onclick = startCamera;
     $("cameraStopButton").onclick = stopCamera;
-    $("cameraMicToggleButton").onclick = () => setMic(!cam.mic);
     $("cameraSelect").onchange = restartStream;
-    $("cameraFacing").onchange = () => { $("cameraSelect").value = ""; restartStream(); };
     $("localVideo").addEventListener("resize", () => {
         const v = $("localVideo"), portrait = v.videoHeight > v.videoWidth;
         $("localVideoFrame").classList.toggle("portrait", portrait);
@@ -603,7 +627,7 @@ function initControls() {
     $("viewerPairingCode").addEventListener("keydown", (e) => { if (e.key === "Enter") connectViewer(); });
     $("addAnotherDeviceButton").onclick = () => { $("viewerPairingCode").focus(); $("viewerPairingCard").scrollIntoView({ behavior: "smooth", block: "center" }); text("viewerConnectionMessage", "Enter the code of the next camera."); };
     $("disconnectViewerButton").onclick = async () => { if (await confirmAction("Disconnect all?", "All camera connections will be closed.")) removeAllSessions(); };
- 
+
     $("sidebarToggle").onclick = () => setSidebar(false);
     $("sidebarReopenButton").onclick = () => setSidebar(true);
     $("viewerSoundButton").onclick = () => {
@@ -611,17 +635,19 @@ function initControls() {
         text("viewerSoundStatusLabel", S.sound ? "Sound on" : "Muted");
         view.sessions.forEach((s) => { s.video.muted = !S.sound; s.paintSound(); });
     };
-    $("cleanModeButton").onclick = () => { $("appContainer").classList.toggle("clean-mode"); syncImmersive(); };
-    $("fullscreenButton").onclick = () => {
-        if (!document.fullscreenEnabled) return notify("Fullscreen is not supported on this browser.");
-        (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    $("cleanModeButton").onclick = () => {
+        const on = !$("appContainer").classList.contains("clean-mode");
+        $("appContainer").classList.toggle("clean-mode", on);
+        if (on && document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {});
+        if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        syncImmersive();
     };
     $("immersiveBackButton").onclick = exitImmersive;
     document.addEventListener("fullscreenchange", syncImmersive);
     $("fitModeSelect").onchange = (e) => view.sessions.forEach((s) => { s.video.style.objectFit = e.target.value; });
     $("nightModeButton").onclick = () => { const on = document.body.classList.toggle("night-mode"); setToggle($("nightModeButton"), on); };
     $("autoReconnectToggle").onclick = () => { S.autoReconnect = !S.autoReconnect; setToggle($("autoReconnectToggle"), S.autoReconnect); };
- 
+
     document.addEventListener("click", (e) => {
         const b = e.target.closest("[data-info-key]");
         if (!b || !INFO[b.dataset.infoKey]) return;
@@ -632,11 +658,14 @@ function initControls() {
     $("allowPermissionsButton").onclick = requestPermissions;
     window.addEventListener("pagehide", () => { if (cam.ref) cam.ref.remove().catch(() => {}); view.sessions.forEach((s) => s.ref.remove().catch(() => {})); });
 }
- 
+
 /* ---------- start ---------- */
 document.addEventListener("DOMContentLoaded", () => {
     initGate(); initControls(); initBattery(); tick();
     setInterval(tick, 1000);
-    setInterval(() => { if (view.startedAt) { const s = Math.floor((Date.now() - view.startedAt) / 1000); text("connectionTimer", [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":")); } }, 1000);
+    setInterval(() => {
+        const f = view.sessions.get(view.focus);
+        if (f && f.startedAt) { const s = Math.floor((Date.now() - f.startedAt) / 1000); text("connectionTimer", [s / 3600, (s % 3600) / 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, "0")).join(":")); }
+    }, 1000);
     setInterval(pollStats, 2000);
 });

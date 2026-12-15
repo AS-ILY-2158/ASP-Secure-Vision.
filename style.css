@@ -1,2925 +1,2925 @@
 /* ASP SECURE VISION - VERSION 3 STYLESHEET
    Palette: Midnight #11151B, Graphite #252C37, Champagne #D8BB83, Silver #E8E8E5, Ivory #F7F7F5
    Fonts: Manrope (headings), Inter (interface) */
- 
+
 /* =====================================================
    ASP SECURE VISION
    STYLE.CSS - PART 01
- 
+
    DESIGN SYSTEM & MAIN DASHBOARD
 ===================================================== */
- 
- 
+
+
 /* =====================================================
    01. GOOGLE FONT FALLBACKS
 ===================================================== */
- 
+
 :root {
- 
+
     --font-heading: "Manrope", sans-serif;
- 
+
     --font-body: "Inter", sans-serif;
- 
- 
+
+
     /* Primary Colors */
- 
+
     --color-midnight: #11151B;
- 
+
     --color-graphite: #252C37;
- 
+
     --color-champagne: #D8BB83;
- 
+
     --color-silver: #E8E8E5;
- 
+
     --color-ivory: #F7F7F5;
- 
- 
+
+
     /* Additional Interface Colors */
- 
+
     --color-white: #FFFFFF;
- 
+
     --color-muted: #A5AAB2;
- 
+
     --color-muted-dark: #737B87;
- 
+
     --color-border: rgba(232, 232, 229, 0.12);
- 
+
     --color-border-light: rgba(232, 232, 229, 0.20);
- 
+
     --color-panel: rgba(37, 44, 55, 0.72);
- 
+
     --color-panel-dark: rgba(17, 21, 27, 0.92);
- 
- 
+
+
     /* Status Colors */
- 
+
     --color-success: #65C995;
- 
+
     --color-warning: #E8BB68;
- 
+
     --color-danger: #E87979;
- 
+
     --color-info: #83B9E8;
- 
- 
+
+
     /* Spacing */
- 
+
     --space-xs: 6px;
- 
+
     --space-sm: 12px;
- 
+
     --space-md: 20px;
- 
+
     --space-lg: 32px;
- 
+
     --space-xl: 48px;
- 
+
     --space-2xl: 72px;
- 
- 
+
+
     /* Radius */
- 
+
     --radius-sm: 8px;
- 
+
     --radius-md: 14px;
- 
+
     --radius-lg: 20px;
- 
+
     --radius-xl: 28px;
- 
+
     --radius-full: 999px;
- 
- 
+
+
     /* Shadows */
- 
+
     --shadow-soft:
         0 8px 30px rgba(0, 0, 0, 0.18);
- 
+
     --shadow-deep:
         0 20px 60px rgba(0, 0, 0, 0.38);
- 
+
     --shadow-champagne:
         0 8px 28px rgba(216, 187, 131, 0.12);
- 
- 
+
+
     /* Transitions */
- 
+
     --transition-fast: 180ms ease;
- 
+
     --transition-normal: 300ms ease;
- 
+
     --transition-smooth: 450ms cubic-bezier(
         0.22,
         1,
         0.36,
         1
     );
- 
- 
+
+
     /* Layout */
- 
+
     --header-height: 82px;
- 
+
     --sidebar-width: 310px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    02. GLOBAL RESET
 ===================================================== */
- 
+
 * {
- 
+
     margin: 0;
- 
+
     padding: 0;
- 
+
     box-sizing: border-box;
- 
+
 }
- 
- 
+
+
 html {
- 
+
     width: 100%;
- 
+
     min-height: 100%;
- 
+
     scroll-behavior: smooth;
- 
+
     -webkit-text-size-adjust: 100%;
- 
+
 }
- 
- 
+
+
 body {
- 
+
     width: 100%;
- 
+
     min-height: 100vh;
- 
+
     overflow-x: hidden;
- 
+
     background: var(--color-midnight);
- 
+
     color: var(--color-silver);
- 
+
     font-family: var(--font-body);
- 
+
     font-size: 14px;
- 
+
     line-height: 1.6;
- 
+
     -webkit-font-smoothing: antialiased;
- 
+
     -moz-osx-font-smoothing: grayscale;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    03. GLOBAL ELEMENTS
 ===================================================== */
- 
+
 button,
 input,
 select,
 textarea {
- 
+
     font: inherit;
- 
+
 }
- 
- 
+
+
 button {
- 
+
     border: none;
- 
+
     cursor: pointer;
- 
+
 }
- 
- 
+
+
 button:disabled {
- 
+
     cursor: not-allowed;
- 
+
     opacity: 0.45;
- 
+
 }
- 
- 
+
+
 input,
 select {
- 
+
     color: var(--color-silver);
- 
+
 }
- 
- 
+
+
 a {
- 
+
     color: inherit;
- 
+
     text-decoration: none;
- 
+
 }
- 
- 
+
+
 img,
 video {
- 
+
     display: block;
- 
+
     max-width: 100%;
- 
+
 }
- 
- 
+
+
 ::selection {
- 
+
     background: rgba(216, 187, 131, 0.28);
- 
+
     color: var(--color-white);
- 
+
 }
- 
- 
+
+
 :focus-visible {
- 
+
     outline: 2px solid var(--color-champagne);
- 
+
     outline-offset: 4px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    04. MAIN APPLICATION BACKGROUND
 ===================================================== */
- 
+
 .app-container {
- 
+
     position: relative;
- 
+
     isolation: isolate;
- 
+
     min-height: 100vh;
- 
+
     width: 100%;
- 
+
     overflow: hidden;
- 
+
     background:
- 
+
         radial-gradient(
             ellipse at 15% 5%,
             rgba(216, 187, 131, 0.075),
             transparent 35%
         ),
- 
+
         radial-gradient(
             ellipse at 90% 65%,
             rgba(84, 104, 132, 0.12),
             transparent 38%
         ),
- 
+
         linear-gradient(
             145deg,
             #11151B 0%,
             #171D26 48%,
             #11151B 100%
         );
- 
+
     transition:
         background var(--transition-normal),
         filter var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .app-container::before {
- 
+
     content: "";
- 
+
     position: absolute;
- 
+
     inset: 0;
- 
+
     z-index: -1;
- 
+
     pointer-events: none;
- 
+
     opacity: 0.16;
- 
+
     background-image:
- 
+
         linear-gradient(
             rgba(255, 255, 255, 0.025) 1px,
             transparent 1px
         ),
- 
+
         linear-gradient(
             90deg,
             rgba(255, 255, 255, 0.025) 1px,
             transparent 1px
         );
- 
+
     background-size: 48px 48px;
- 
+
     mask-image: linear-gradient(
         to bottom,
         black,
         transparent 90%
     );
- 
+
 }
- 
- 
+
+
 /* =====================================================
    05. HIDDEN ELEMENTS
 ===================================================== */
- 
+
 .hidden {
- 
+
     display: none !important;
- 
+
 }
- 
- 
+
+
 .tabular-number {
- 
+
     font-variant-numeric: tabular-nums;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    06. MAIN HEADER
 ===================================================== */
- 
+
 .main-header {
- 
+
     position: relative;
- 
+
     z-index: 20;
- 
+
     width: 100%;
- 
+
     min-height: var(--header-height);
- 
+
     padding: 16px 6%;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     gap: 24px;
- 
+
     border-bottom: 1px solid var(--color-border);
- 
+
     background: rgba(17, 21, 27, 0.74);
- 
+
     backdrop-filter: blur(18px);
- 
+
     -webkit-backdrop-filter: blur(18px);
- 
+
 }
- 
- 
+
+
 .brand-logo {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     gap: 14px;
- 
+
     min-width: 0;
- 
+
 }
- 
- 
+
+
 .brand-symbol {
- 
+
     width: 44px;
- 
+
     height: 44px;
- 
+
     flex-shrink: 0;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.55);
- 
+
     border-radius: 12px;
- 
+
     background: linear-gradient(
         145deg,
         rgba(216, 187, 131, 0.18),
         rgba(216, 187, 131, 0.035)
     );
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 17px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: -1px;
- 
+
     box-shadow: var(--shadow-champagne);
- 
+
 }
- 
- 
+
+
 .brand-information {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 1px;
- 
+
 }
- 
- 
+
+
 .brand-name {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 17px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1.4px;
- 
+
     line-height: 1.3;
- 
+
 }
- 
- 
+
+
 .brand-tagline {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 10px;
- 
+
     font-weight: 500;
- 
+
     letter-spacing: 2px;
- 
+
     text-transform: uppercase;
- 
+
 }
- 
- 
+
+
 .header-right {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    07. SYSTEM STATUS
 ===================================================== */
- 
+
 .system-status {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 10px;
- 
+
     padding: 8px 14px;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(255, 255, 255, 0.025);
- 
+
     color: var(--color-muted);
- 
+
     font-size: 11px;
- 
+
     font-weight: 600;
- 
+
     letter-spacing: 0.7px;
- 
+
 }
- 
- 
+
+
 .system-status-indicator {
- 
+
     width: 7px;
- 
+
     height: 7px;
- 
+
     flex-shrink: 0;
- 
+
     border-radius: 50%;
- 
+
     background: var(--color-success);
- 
+
     box-shadow:
         0 0 10px rgba(101, 201, 149, 0.55);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    08. MAIN DASHBOARD
 ===================================================== */
- 
+
 .dashboard-section {
- 
+
     position: relative;
- 
+
     width: 100%;
- 
+
     max-width: 1050px;
- 
+
     margin: 0 auto;
- 
+
     min-height: calc(100vh - var(--header-height));
- 
+
     padding: 85px 24px 70px;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     text-align: center;
- 
+
 }
- 
- 
+
+
 .hero-section {
- 
+
     width: 100%;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    09. DASHBOARD EYEBROW
 ===================================================== */
- 
+
 .hero-label {
- 
+
     display: inline-flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 10px;
- 
+
     margin-bottom: 24px;
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 11px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 3px;
- 
+
     text-transform: uppercase;
- 
+
 }
- 
- 
+
+
 .hero-label-line {
- 
+
     width: 26px;
- 
+
     height: 1px;
- 
+
     background: var(--color-champagne);
- 
+
     opacity: 0.65;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    10. DASHBOARD HEADING
 ===================================================== */
- 
+
 .hero-title {
- 
+
     max-width: 850px;
- 
+
     margin: 0 auto;
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: clamp(36px, 6vw, 68px);
- 
+
     font-weight: 800;
- 
+
     letter-spacing: -2.8px;
- 
+
     line-height: 1.12;
- 
+
 }
- 
- 
+
+
 .hero-title-accent {
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .hero-description {
- 
+
     max-width: 620px;
- 
+
     margin: 22px auto 0;
- 
+
     color: var(--color-muted);
- 
+
     font-size: 15px;
- 
+
     line-height: 1.9;
- 
+
     font-weight: 400;
- 
+
 }
- 
- 
+
+
 .hero-decoration {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
     gap: 14px;
- 
+
     width: 100%;
- 
+
     margin-top: 38px;
- 
+
 }
- 
- 
+
+
 .decoration-line {
- 
+
     width: 100%;
- 
+
     max-width: 360px;
- 
+
     height: 1px;
- 
+
     background: linear-gradient(
         90deg,
         transparent,
         rgba(216, 187, 131, 0.55),
         transparent
     );
- 
+
 }
- 
- 
+
+
 .decoration-text {
- 
+
     color: var(--color-muted-dark);
- 
+
     font-size: 10px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 2.5px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    11. DEVICE SELECTION SECTION
 ===================================================== */
- 
+
 .device-selection-section {
- 
+
     width: 100%;
- 
+
     max-width: 760px;
- 
+
     margin: 55px auto 0;
- 
+
     text-align: left;
- 
+
 }
- 
- 
+
+
 .section-heading {
- 
+
     display: flex;
- 
+
     align-items: flex-end;
- 
+
     justify-content: space-between;
- 
+
     gap: 16px;
- 
+
     margin-bottom: 24px;
- 
+
 }
- 
- 
+
+
 .section-heading-left {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 4px;
- 
+
 }
- 
- 
+
+
 .section-eyebrow {
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 10px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 2.5px;
- 
+
     text-transform: uppercase;
- 
+
 }
- 
- 
+
+
 .section-title {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 22px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: -0.5px;
- 
+
 }
- 
- 
+
+
 .section-description {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 13px;
- 
+
 }
- 
- 
+
+
 .section-index {
- 
+
     color: var(--color-muted-dark);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 12px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 1px;
- 
+
 }
- 
- 
+
+
 .device-mode-grid {
- 
+
     width: 100%;
- 
+
     display: grid;
- 
+
     grid-template-columns: repeat(2, minmax(0, 1fr));
- 
+
     gap: 22px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    12. DEVICE MODE CARDS
 ===================================================== */
- 
+
 .device-mode-card {
- 
+
     position: relative;
- 
+
     min-height: 220px;
- 
+
     padding: 28px 26px;
- 
+
     overflow: hidden;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: flex-start;
- 
+
     justify-content: space-between;
- 
+
     gap: 20px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.30);
- 
+
     border-radius: var(--radius-lg);
- 
+
     background: linear-gradient(
         145deg,
         rgba(37, 44, 55, 0.95),
         rgba(24, 30, 39, 0.95)
     );
- 
+
     color: var(--color-ivory);
- 
+
     text-align: left;
- 
+
     box-shadow: var(--shadow-soft);
- 
+
     transition:
         transform var(--transition-smooth),
         border-color var(--transition-normal),
         background var(--transition-normal),
         box-shadow var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .device-mode-card::before {
- 
+
     content: "";
- 
+
     position: absolute;
- 
+
     top: -70px;
- 
+
     right: -70px;
- 
+
     width: 180px;
- 
+
     height: 180px;
- 
+
     border-radius: 50%;
- 
+
     background: rgba(216, 187, 131, 0.07);
- 
+
     transition:
         transform var(--transition-smooth),
         background var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .device-mode-card:hover {
- 
+
     transform: translateY(-5px);
- 
+
     border-color: rgba(216, 187, 131, 0.72);
- 
+
     background: linear-gradient(
         145deg,
         #303A48,
         #1D2530
     );
- 
+
     box-shadow: var(--shadow-deep);
- 
+
 }
- 
- 
+
+
 .device-mode-card:hover::before {
- 
+
     transform: scale(1.35);
- 
+
     background: rgba(216, 187, 131, 0.12);
- 
+
 }
- 
- 
+
+
 .device-mode-card:active {
- 
+
     transform: translateY(-1px) scale(0.99);
- 
+
 }
- 
- 
+
+
 .mode-card-top {
- 
+
     position: relative;
- 
+
     z-index: 1;
- 
+
     width: 100%;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
 }
- 
- 
+
+
 .mode-card-number {
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 10px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 2px;
- 
+
 }
- 
- 
+
+
 .mode-card-icon {
- 
+
     width: 44px;
- 
+
     height: 44px;
- 
+
     padding: 10px;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.38);
- 
+
     border-radius: 13px;
- 
+
     background: rgba(216, 187, 131, 0.09);
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .mode-card-icon svg {
- 
+
     width: 22px;
- 
+
     height: 22px;
- 
+
 }
- 
- 
+
+
 .mode-card-content {
- 
+
     position: relative;
- 
+
     z-index: 1;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 8px;
- 
+
 }
- 
- 
+
+
 .mode-card-title {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 18px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 0.5px;
- 
+
 }
- 
- 
+
+
 .mode-card-description {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 12px;
- 
+
     line-height: 1.7;
- 
+
 }
- 
- 
+
+
 .mode-card-bottom {
- 
+
     position: relative;
- 
+
     z-index: 1;
- 
+
     width: 100%;
- 
+
     padding-top: 14px;
- 
+
     border-top: 1px solid var(--color-border);
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 11px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 1px;
- 
+
 }
- 
- 
+
+
 .mode-card-arrow {
- 
+
     transition: transform var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .device-mode-card:hover .mode-card-arrow {
- 
+
     transform: translateX(4px);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    14. DEVICE WORKSPACE FOUNDATION
 ===================================================== */
- 
+
 .device-workspace {
- 
+
     position: relative;
- 
+
     min-height: 75vh;
- 
+
     width: 100%;
- 
+
     padding: 35px 5% 60px;
- 
+
     animation: workspaceEnter 500ms ease both;
- 
+
 }
- 
- 
+
+
 @keyframes workspaceEnter {
- 
+
     from {
- 
+
         opacity: 0;
- 
+
         transform: translateY(12px);
- 
+
     }
- 
+
     to {
- 
+
         opacity: 1;
- 
+
         transform: translateY(0);
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    END OF PART 01
 ===================================================== */
- 
+
 /* =====================================================
    ASP SECURE VISION
    STYLE.CSS - PART 02
- 
+
    CAMERA & VIEWER WORKSPACES
 ===================================================== */
- 
- 
+
+
 /* =====================================================
    15. WORKSPACE BASE
 ===================================================== */
- 
+
 .camera-workspace,
 .viewer-workspace {
- 
+
     width: 100%;
- 
+
     max-width: 1450px;
- 
+
     margin: 0 auto;
- 
+
     padding: 20px 0 45px;
- 
+
 }
- 
- 
+
+
 .workspace-header {
- 
+
     display: flex;
- 
+
     align-items: flex-start;
- 
+
     justify-content: space-between;
- 
+
     flex-wrap: wrap;
- 
+
     gap: 20px;
- 
+
     margin-bottom: 30px;
- 
+
 }
- 
- 
+
+
 .workspace-heading {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 7px;
- 
+
 }
- 
- 
+
+
 .workspace-heading h2 {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: clamp(25px, 3.5vw, 36px);
- 
+
     font-weight: 800;
- 
+
     letter-spacing: -1px;
- 
+
     line-height: 1.25;
- 
+
 }
- 
- 
+
+
 .workspace-heading p {
- 
+
     max-width: 650px;
- 
+
     color: var(--color-muted);
- 
+
     font-size: 13px;
- 
+
     line-height: 1.8;
- 
+
 }
- 
- 
+
+
 .workspace-status {
- 
+
     padding: 7px 14px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(255, 255, 255, 0.04);
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 11px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 0.8px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    16. WORKSPACE BACK BUTTON
 ===================================================== */
- 
+
 .back-button {
- 
+
     flex-shrink: 0;
- 
+
     display: inline-flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 8px;
- 
+
     min-height: 40px;
- 
+
     padding: 0 16px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(255, 255, 255, 0.035);
- 
+
     color: var(--color-silver);
- 
+
     font-size: 12px;
- 
+
     font-weight: 600;
- 
+
     transition: all var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .back-button:hover {
- 
+
     border-color: var(--color-champagne);
- 
+
     color: var(--color-champagne);
- 
+
     background: rgba(216, 187, 131, 0.07);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    17. WORKSPACE MAIN GRID
 ===================================================== */
- 
+
 .workspace-grid {
- 
+
     display: grid;
- 
+
     grid-template-columns:
         minmax(0, 1.7fr)
         minmax(290px, 0.85fr);
- 
+
     align-items: start;
- 
+
     gap: 24px;
- 
+
 }
- 
- 
+
+
 .workspace-main-column {
- 
+
     min-width: 0;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 22px;
- 
+
 }
- 
- 
+
+
 .workspace-side-column {
- 
+
     min-width: 0;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 20px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    18. GLASS PANELS
 ===================================================== */
- 
+
 .camera-controls-panel,
 .viewer-connection-panel {
- 
+
     position: relative;
- 
+
     min-width: 0;
- 
+
     padding: 22px;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-lg);
- 
+
     background: linear-gradient(
         145deg,
         rgba(37, 44, 55, 0.76),
         rgba(24, 30, 39, 0.78)
     );
- 
+
     box-shadow: var(--shadow-soft);
- 
+
     backdrop-filter: blur(14px);
- 
+
     -webkit-backdrop-filter: blur(14px);
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 16px;
- 
+
 }
- 
- 
+
+
 .panel-heading {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     gap: 12px;
- 
+
 }
- 
- 
+
+
 .panel-heading h3 {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 16px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 0.2px;
- 
+
     margin-top: 3px;
- 
+
 }
- 
- 
+
+
 .security-symbol {
- 
+
     padding: 4px 10px;
- 
+
     border: 1px solid rgba(101, 201, 149, 0.35);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(101, 201, 149, 0.08);
- 
+
     color: var(--color-success);
- 
+
     font-size: 9px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    19. CAMERA PREVIEW CONTAINER
 ===================================================== */
- 
+
 .camera-preview-container,
 .monitoring-display-container {
- 
+
     position: relative;
- 
+
     width: 100%;
- 
+
     min-width: 0;
- 
+
     aspect-ratio: 16 / 9;
- 
+
     overflow: hidden;
- 
+
     border: 1px solid rgba(232, 232, 229, 0.14);
- 
+
     border-radius: var(--radius-lg);
- 
+
     background: #080B10;
- 
+
     box-shadow: var(--shadow-deep);
- 
+
 }
- 
- 
+
+
 .video-frame {
- 
+
     position: relative;
- 
+
     width: 100%;
- 
+
     height: 100%;
- 
+
 }
- 
- 
+
+
 .camera-video,
 .monitoring-video {
- 
+
     position: absolute;
- 
+
     inset: 0;
- 
+
     width: 100%;
- 
+
     height: 100%;
- 
+
     object-fit: contain;
- 
+
     background: #080B10;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    20. VIDEO PLACEHOLDER
 ===================================================== */
- 
+
 .video-placeholder,
 .monitoring-placeholder {
- 
+
     position: absolute;
- 
+
     inset: 0;
- 
+
     z-index: 2;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 12px;
- 
+
     padding: 20px;
- 
+
     background:
- 
+
         radial-gradient(
             circle at center,
             rgba(216, 187, 131, 0.07),
             transparent 55%
         ),
- 
+
         #080B10;
- 
+
     text-align: center;
- 
+
     transition: opacity var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .placeholder-icon {
- 
+
     width: 62px;
- 
+
     height: 62px;
- 
+
     padding: 16px;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.3);
- 
+
     border-radius: 20px;
- 
+
     background: rgba(216, 187, 131, 0.08);
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .placeholder-icon svg {
- 
+
     width: 28px;
- 
+
     height: 28px;
- 
+
 }
- 
- 
+
+
 .video-placeholder strong,
 .monitoring-placeholder strong {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 16px;
- 
+
     font-weight: 800;
- 
+
 }
- 
- 
+
+
 .video-placeholder > span:last-child,
 .monitoring-placeholder > span:last-child {
- 
+
     max-width: 330px;
- 
+
     color: var(--color-muted);
- 
+
     font-size: 12px;
- 
+
     line-height: 1.8;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    21. VIDEO STATUS INDICATORS
 ===================================================== */
- 
+
 .video-live-indicator,
 .monitoring-live-indicator {
- 
+
     position: absolute;
- 
+
     top: 16px;
- 
+
     left: 16px;
- 
+
     z-index: 5;
- 
+
     display: inline-flex;
- 
+
     align-items: center;
- 
+
     gap: 8px;
- 
+
     padding: 7px 11px;
- 
+
     border: 1px solid rgba(101, 201, 149, 0.25);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(8, 11, 16, 0.78);
- 
+
     color: var(--color-success);
- 
+
     font-size: 10px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1px;
- 
+
     backdrop-filter: blur(10px);
- 
+
 }
- 
- 
+
+
 .video-live-indicator span,
 .monitoring-live-indicator span {
- 
+
     width: 7px;
- 
+
     height: 7px;
- 
+
     border-radius: 50%;
- 
+
     background: var(--color-success);
- 
+
     box-shadow:
         0 0 10px rgba(101, 201, 149, 0.65);
- 
+
 }
- 
- 
+
+
 .camera-mode-label {
- 
+
     position: absolute;
- 
+
     right: 16px;
- 
+
     bottom: 16px;
- 
+
     z-index: 5;
- 
+
     padding: 7px 11px;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(8, 11, 16, 0.78);
- 
+
     color: var(--color-silver);
- 
+
     font-size: 10px;
- 
+
     font-weight: 600;
- 
+
     backdrop-filter: blur(10px);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    23. BUTTON BASE STYLES
 ===================================================== */
- 
+
 .primary-button,
 .secondary-button {
- 
+
     min-height: 44px;
- 
+
     padding: 0 17px;
- 
+
     display: inline-flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 9px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-sm);
- 
+
     background: rgba(255, 255, 255, 0.045);
- 
+
     color: var(--color-silver);
- 
+
     font-size: 12px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 0.4px;
- 
+
     transition:
         color var(--transition-fast),
         background var(--transition-fast),
         border-color var(--transition-fast),
         transform var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .secondary-button:hover:not(:disabled) {
- 
+
     border-color: rgba(216, 187, 131, 0.55);
- 
+
     background: rgba(216, 187, 131, 0.08);
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .primary-button {
- 
+
     border-color: var(--color-champagne);
- 
+
     background: var(--color-champagne);
- 
+
     color: var(--color-midnight);
- 
+
 }
- 
- 
+
+
 .primary-button:hover:not(:disabled) {
- 
+
     background: #E4C995;
- 
+
     border-color: #E4C995;
- 
+
     color: var(--color-midnight);
- 
+
 }
- 
- 
+
+
 .primary-button:active:not(:disabled),
 .secondary-button:active:not(:disabled) {
- 
+
     transform: scale(0.97);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    24. CAMERA SELECTOR & FORMS
 ===================================================== */
- 
+
 .form-group {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 8px;
- 
+
 }
- 
- 
+
+
 .form-group label {
- 
+
     color: var(--color-silver);
- 
+
     font-size: 11px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 0.5px;
- 
+
 }
- 
- 
+
+
 .field-description {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 10px;
- 
+
     line-height: 1.6;
- 
+
 }
- 
- 
+
+
 .form-group select,
 .form-group input[type="text"] {
- 
+
     width: 100%;
- 
+
     min-height: 44px;
- 
+
     padding: 0 13px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-sm);
- 
+
     outline: none;
- 
+
     background: rgba(8, 11, 16, 0.62);
- 
+
     color: var(--color-ivory);
- 
+
     font-size: 12px;
- 
+
     transition: border-color var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .form-group select:focus,
 .form-group input[type="text"]:focus {
- 
+
     border-color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .form-group select option {
- 
+
     background: var(--color-graphite);
- 
+
     color: var(--color-ivory);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    25. CAMERA CONTROL BUTTON GROUP
 ===================================================== */
- 
+
 .camera-action-buttons {
- 
+
     display: grid;
- 
+
     grid-template-columns: repeat(2, minmax(0, 1fr));
- 
+
     gap: 10px;
- 
+
     margin-top: 4px;
- 
+
 }
- 
- 
+
+
 .camera-action-buttons button {
- 
+
     width: 100%;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    26. PAIRING PANEL
 ===================================================== */
- 
+
 .pairing-panel {
- 
+
     position: relative;
- 
+
     overflow: hidden;
- 
+
     padding: 22px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.24);
- 
+
     border-radius: var(--radius-lg);
- 
+
     background: linear-gradient(
         145deg,
         rgba(216, 187, 131, 0.085),
         rgba(37, 44, 55, 0.78)
     );
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 14px;
- 
+
 }
- 
- 
+
+
 .pairing-panel::before {
- 
+
     content: "";
- 
+
     position: absolute;
- 
+
     top: -60px;
- 
+
     right: -60px;
- 
+
     width: 160px;
- 
+
     height: 160px;
- 
+
     border-radius: 50%;
- 
+
     background: rgba(216, 187, 131, 0.055);
- 
+
     pointer-events: none;
- 
+
 }
- 
- 
+
+
 .pairing-description {
- 
+
     position: relative;
- 
+
     z-index: 1;
- 
+
     color: var(--color-muted);
- 
+
     font-size: 11px;
- 
+
     line-height: 1.8;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    27. PAIRING CODE DISPLAY
 ===================================================== */
- 
+
 .pairing-code-container {
- 
+
     position: relative;
- 
+
     z-index: 1;
- 
+
     padding: 18px 12px;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     gap: 8px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.3);
- 
+
     border-radius: var(--radius-md);
- 
+
     background: rgba(8, 11, 16, 0.48);
- 
+
 }
- 
- 
+
+
 .pairing-code-label {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 9px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 1.5px;
- 
+
 }
- 
- 
+
+
 .pairing-code {
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: clamp(27px, 4vw, 36px);
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 9px;
- 
+
     font-variant-numeric: tabular-nums;
- 
+
     text-indent: 9px;
- 
+
 }
- 
- 
+
+
 .pairing-code-expiry {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 10px;
- 
+
     font-weight: 600;
- 
+
     text-align: center;
- 
+
     font-variant-numeric: tabular-nums;
- 
+
 }
- 
- 
+
+
 .pairing-message,
 .viewer-connection-message {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 11px;
- 
+
     line-height: 1.7;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    28. VIEWER PAIRING INPUT
 ===================================================== */
- 
+
 #viewerPairingCode {
- 
+
     min-height: 58px;
- 
+
     padding: 10px 15px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.35);
- 
+
     border-radius: var(--radius-md);
- 
+
     background: rgba(8, 11, 16, 0.58);
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 24px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 9px;
- 
+
     text-align: center;
- 
+
     font-variant-numeric: tabular-nums;
- 
+
     transition:
         border-color var(--transition-fast),
         box-shadow var(--transition-fast);
- 
+
 }
- 
- 
+
+
 #viewerPairingCode::placeholder {
- 
+
     color: rgba(232, 232, 229, 0.25);
- 
+
     letter-spacing: 6px;
- 
+
 }
- 
- 
+
+
 #viewerPairingCode:focus {
- 
+
     border-color: var(--color-champagne);
- 
+
     box-shadow:
         0 0 0 3px rgba(216, 187, 131, 0.10);
- 
+
 }
- 
- 
+
+
 .viewer-action-buttons {
- 
+
     display: grid;
- 
+
     grid-template-columns: 1fr;
- 
+
     gap: 10px;
- 
+
 }
- 
- 
+
+
 .viewer-action-buttons button {
- 
+
     width: 100%;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    31. RESPONSIVE WORKSPACE FOUNDATION
 ===================================================== */
- 
+
 @media (max-width: 1050px) {
- 
+
     .workspace-grid {
- 
+
         grid-template-columns:
             minmax(0, 1.4fr)
             minmax(260px, 0.9fr);
- 
+
         gap: 16px;
- 
+
     }
- 
+
     .camera-controls-panel,
     .viewer-connection-panel,
     .pairing-panel {
- 
+
         padding: 18px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 @media (max-width: 760px) {
- 
+
     .workspace-grid {
- 
+
         grid-template-columns: 1fr;
- 
+
     }
- 
+
     .workspace-side-column {
- 
+
         display: grid;
- 
+
         grid-template-columns: repeat(
             2,
             minmax(0, 1fr)
         );
- 
+
         align-items: start;
- 
+
     }
- 
+
     .camera-preview-container,
     .monitoring-display-container {
- 
+
         border-radius: var(--radius-md);
- 
+
     }
- 
+
 }
- 
- 
+
+
 @media (max-width: 520px) {
- 
+
     .device-workspace {
- 
+
         padding: 22px 16px 40px;
- 
+
     }
- 
+
     .workspace-header {
- 
+
         flex-direction: column;
- 
+
         align-items: flex-start;
- 
+
     }
- 
+
     .workspace-side-column {
- 
+
         grid-template-columns: 1fr;
- 
+
     }
- 
+
     .camera-controls-panel,
     .viewer-connection-panel,
     .pairing-panel {
- 
+
         padding: 16px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    END OF PART 02
 ===================================================== */
- 
+
 /* =====================================================
    ASP SECURE VISION
    STYLE.CSS - PART 03
- 
+
    MONITORING SIDEBAR & DISPLAY CONTROLS
 ===================================================== */
- 
- 
+
+
 /* =====================================================
    32. MONITORING SIDEBAR
 ===================================================== */
- 
+
 .monitoring-sidebar {
- 
+
     position: fixed;
- 
+
     top: 50%;
- 
+
     left: 0;
- 
+
     z-index: 100;
- 
+
     width: var(--sidebar-width);
- 
+
     max-height: 88vh;
- 
+
     padding: 22px;
- 
+
     overflow-y: auto;
- 
+
     overflow-x: hidden;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-left: none;
- 
+
     border-radius:
         0
         var(--radius-lg)
         var(--radius-lg)
         0;
- 
+
     background: rgba(17, 21, 27, 0.96);
- 
+
     box-shadow: var(--shadow-deep);
- 
+
     backdrop-filter: blur(22px);
- 
+
     -webkit-backdrop-filter: blur(22px);
- 
+
     transform: translateY(-50%);
- 
+
     transition:
         transform var(--transition-smooth),
         opacity var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .monitoring-sidebar::-webkit-scrollbar {
- 
+
     width: 5px;
- 
+
 }
- 
- 
+
+
 .monitoring-sidebar::-webkit-scrollbar-track {
- 
+
     background: transparent;
- 
+
 }
- 
- 
+
+
 .monitoring-sidebar::-webkit-scrollbar-thumb {
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(216, 187, 131, 0.30);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    33. COLLAPSED SIDEBAR
 ===================================================== */
- 
+
 .monitoring-sidebar.collapsed {
- 
+
     transform:
         translate(-100%, -50%);
- 
+
     opacity: 0;
- 
+
     pointer-events: none;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    34. SIDEBAR REOPEN CONTROL
 ===================================================== */
- 
+
 .sidebar-reopen-button {
- 
+
     position: fixed;
- 
+
     top: 50%;
- 
+
     left: 12px;
- 
+
     z-index: 110;
- 
+
     width: 42px;
- 
+
     height: 52px;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.45);
- 
+
     border-radius: var(--radius-sm);
- 
+
     background: rgba(17, 21, 27, 0.94);
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 20px;
- 
+
     box-shadow: var(--shadow-soft);
- 
+
     transform: translateY(-50%);
- 
+
     transition:
         left var(--transition-smooth),
         background var(--transition-fast),
         opacity var(--transition-normal);
- 
+
 }
- 
- 
+
+
 .sidebar-reopen-button:hover {
- 
+
     background: rgba(216, 187, 131, 0.14);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    35. SIDEBAR HEADER
 ===================================================== */
- 
+
 .sidebar-header {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     gap: 12px;
- 
+
     padding-bottom: 17px;
- 
+
     border-bottom: 1px solid var(--color-border);
- 
+
 }
- 
- 
+
+
 .sidebar-brand {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     gap: 10px;
- 
+
 }
- 
- 
+
+
 .sidebar-brand-mark {
- 
+
     padding: 5px 8px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.45);
- 
+
     border-radius: 8px;
- 
+
     background: rgba(216, 187, 131, 0.12);
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 12px;
- 
+
     font-weight: 800;
- 
+
 }
- 
- 
+
+
 .sidebar-brand div {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
 }
- 
- 
+
+
 .sidebar-brand strong {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 13px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 0.5px;
- 
+
 }
- 
- 
+
+
 .sidebar-brand span {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 9px;
- 
+
     font-weight: 600;
- 
+
     letter-spacing: 1.4px;
- 
+
 }
- 
- 
+
+
 .sidebar-collapse-button {
- 
+
     width: 34px;
- 
+
     height: 34px;
- 
+
     flex-shrink: 0;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: center;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-sm);
- 
+
     background: rgba(255, 255, 255, 0.04);
- 
+
     color: var(--color-silver);
- 
+
     font-size: 16px;
- 
+
     transition: all var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .sidebar-collapse-button:hover {
- 
+
     border-color: var(--color-champagne);
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    36. SIDEBAR SECTIONS & STATUS
 ===================================================== */
- 
+
 .sidebar-section {
- 
+
     margin-top: 22px;
- 
+
     padding-top: 18px;
- 
+
     border-top: 1px solid var(--color-border);
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 12px;
- 
+
 }
- 
- 
+
+
 .sidebar-section:first-of-type {
- 
+
     margin-top: 16px;
- 
+
     padding-top: 0;
- 
+
     border-top: none;
- 
+
 }
- 
- 
+
+
 .sidebar-section-label {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 9px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1.6px;
- 
+
     text-transform: uppercase;
- 
+
 }
- 
- 
+
+
 .sidebar-status-row {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     gap: 10px;
- 
+
     padding: 10px 12px;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-sm);
- 
+
     background: rgba(255, 255, 255, 0.03);
- 
+
     color: var(--color-ivory);
- 
+
     font-size: 12px;
- 
+
     font-weight: 700;
- 
+
 }
- 
- 
+
+
 .status-dot {
- 
+
     width: 9px;
- 
+
     height: 9px;
- 
+
     flex-shrink: 0;
- 
+
     border-radius: 50%;
- 
+
     background: var(--color-danger);
- 
+
     box-shadow:
         0 0 10px rgba(232, 121, 121, 0.35);
- 
+
 }
- 
- 
+
+
 .status-dot[data-status="CONNECTED"] {
- 
+
     background: var(--color-success);
- 
+
     box-shadow:
         0 0 10px rgba(101, 201, 149, 0.55);
- 
+
     animation: softPulse 2.5s ease infinite;
- 
+
 }
- 
- 
+
+
 .status-dot[data-status="CONNECTING"],
 .status-dot[data-status="RECONNECTING"] {
- 
+
     background: var(--color-warning);
- 
+
     box-shadow:
         0 0 10px rgba(232, 187, 104, 0.45);
- 
+
 }
- 
- 
+
+
 .sidebar-information-item {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     gap: 10px;
- 
+
     font-size: 11px;
- 
+
 }
- 
- 
+
+
 .sidebar-information-item span {
- 
+
     color: var(--color-muted);
- 
+
 }
- 
- 
+
+
 .sidebar-information-item strong {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 12px;
- 
+
     font-weight: 700;
- 
+
     text-align: right;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    41. DISPLAY & CONNECTION CONTROLS
 ===================================================== */
- 
+
 .sidebar-control-row {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     gap: 12px;
- 
+
     padding: 6px 0;
- 
+
 }
- 
- 
+
+
 .sidebar-control-text {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 2px;
- 
+
 }
- 
- 
+
+
 .sidebar-control-text strong {
- 
+
     color: var(--color-silver);
- 
+
     font-size: 12px;
- 
+
     font-weight: 600;
- 
+
 }
- 
- 
+
+
 .sidebar-control-text span {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 10px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    42. TOGGLE SWITCH
 ===================================================== */
- 
+
 .toggle-control {
- 
+
     position: relative;
- 
+
     width: 42px;
- 
+
     height: 23px;
- 
+
     flex-shrink: 0;
- 
+
     border: 1px solid rgba(232, 232, 229, 0.22);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(255, 255, 255, 0.10);
- 
+
     cursor: pointer;
- 
+
     transition:
         background var(--transition-fast),
         border-color var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .toggle-control span {
- 
+
     position: absolute;
- 
+
     top: 3px;
- 
+
     left: 3px;
- 
+
     width: 15px;
- 
+
     height: 15px;
- 
+
     border-radius: 50%;
- 
+
     background: var(--color-silver);
- 
+
     transition:
         transform var(--transition-fast),
         background var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .toggle-control[aria-checked="true"] {
- 
+
     border-color: var(--color-champagne);
- 
+
     background: rgba(216, 187, 131, 0.35);
- 
+
 }
- 
- 
+
+
 .toggle-control[aria-checked="true"] span {
- 
+
     transform: translateX(19px);
- 
+
     background: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .sidebar-action-button {
- 
+
     width: 100%;
- 
+
     min-height: 38px;
- 
+
     padding: 0 12px;
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-sm);
- 
+
     background: rgba(255, 255, 255, 0.04);
- 
+
     color: var(--color-silver);
- 
+
     font-size: 11px;
- 
+
     font-weight: 600;
- 
+
     transition: all var(--transition-fast);
- 
+
 }
- 
- 
+
+
 .sidebar-action-button:hover {
- 
+
     border-color: var(--color-champagne);
- 
+
     color: var(--color-champagne);
- 
+
 }
- 
- 
+
+
 .sidebar-form-group select {
- 
+
     min-height: 36px;
- 
+
     font-size: 11px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    44. PRIVACY INDICATOR & SIDEBAR FOOTER
 ===================================================== */
- 
+
 .privacy-indicator {
- 
+
     padding: 4px 10px;
- 
+
     border: 1px solid var(--color-border);
- 
+
     border-radius: var(--radius-full);
- 
+
     background: rgba(255, 255, 255, 0.04);
- 
+
     color: var(--color-muted);
- 
+
     font-size: 10px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 0.8px;
- 
+
 }
- 
- 
+
+
 .privacy-indicator.active {
- 
+
     border-color: rgba(101, 201, 149, 0.35);
- 
+
     background: rgba(101, 201, 149, 0.12);
- 
+
     color: var(--color-success);
- 
+
 }
- 
- 
+
+
 .sidebar-footer {
- 
+
     margin-top: 22px;
- 
+
     padding-top: 14px;
- 
+
     border-top: 1px solid var(--color-border);
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 2px;
- 
+
     color: var(--color-muted-dark);
- 
+
     font-size: 9px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 1.5px;
- 
+
     text-align: center;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    45. NIGHT MODE
 ===================================================== */
- 
+
 .app-container.night-mode {
- 
+
     background: #05070A;
- 
+
 }
- 
- 
+
+
 .app-container.night-mode::before {
- 
+
     opacity: 0.04;
- 
+
 }
- 
- 
+
+
 .app-container.night-mode .monitoring-sidebar {
- 
+
     background: rgba(5, 7, 10, 0.98);
- 
+
 }
- 
- 
+
+
 .app-container.night-mode .camera-controls-panel,
 .app-container.night-mode .viewer-connection-panel {
- 
+
     background: rgba(10, 13, 18, 0.96);
- 
+
 }
- 
- 
+
+
 .app-container.night-mode .pairing-panel {
- 
+
     background: rgba(15, 18, 22, 0.96);
- 
+
 }
- 
- 
+
+
 /* =====================================================
    46. CLEAN MODE
 ===================================================== */
- 
+
 .app-container.clean-mode {
- 
+
     position: fixed;
- 
+
     inset: 0;
- 
+
     z-index: 9999;
- 
+
     width: 100vw;
- 
+
     height: 100dvh;
- 
+
     min-height: 0;
- 
+
     padding: 0;
- 
+
     margin: 0;
- 
+
     overflow: hidden;
- 
+
     background: #000000;
- 
+
 }
- 
- 
+
+
 .app-container.clean-mode .main-header,
 .app-container.clean-mode .dashboard-section,
 .app-container.clean-mode .camera-workspace,
@@ -2930,828 +2930,828 @@ video {
 .app-container.clean-mode .main-footer,
 .app-container.clean-mode .notification-container,
 .app-container.clean-mode .confirmation-dialog {
- 
+
     display: none !important;
- 
+
 }
- 
- 
+
+
 .app-container.clean-mode .device-workspace,
 .app-container.clean-mode .viewer-workspace,
 .app-container.clean-mode .workspace-grid,
 .app-container.clean-mode .workspace-main-column,
 .app-container.clean-mode .monitoring-display-container {
- 
+
     position: fixed;
- 
+
     inset: 0;
- 
+
     width: 100vw;
- 
+
     height: 100dvh;
- 
+
     max-width: none;
- 
+
     min-height: 0;
- 
+
     aspect-ratio: auto;
- 
+
     padding: 0;
- 
+
     margin: 0;
- 
+
     border: none;
- 
+
     border-radius: 0;
- 
+
     box-shadow: none;
- 
+
     background: #000000;
- 
+
 }
- 
- 
+
+
 .app-container.clean-mode .monitoring-placeholder {
- 
+
     display: none !important;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    50. SIDEBAR RESPONSIVE LAYOUT
 ===================================================== */
- 
+
 @media (max-width: 760px) {
- 
+
     .monitoring-sidebar {
- 
+
         top: auto;
- 
+
         bottom: 0;
- 
+
         width: min(340px, 88vw);
- 
+
         max-height: 82vh;
- 
+
         border-radius:
             0
             var(--radius-lg)
             0
             0;
- 
+
         transform: translateY(0);
- 
+
     }
- 
+
     .monitoring-sidebar.collapsed {
- 
+
         transform: translateX(-100%);
- 
+
     }
- 
+
     .sidebar-reopen-button {
- 
+
         top: auto;
- 
+
         bottom: 24px;
- 
+
         transform: none;
- 
+
     }
- 
+
 }
- 
- 
+
+
 @media (max-width: 420px) {
- 
+
     .monitoring-sidebar {
- 
+
         width: 90vw;
- 
+
         padding: 17px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    END OF PART 03
 ===================================================== */
- 
+
 /* =====================================================
    ASP SECURE VISION
    STYLE.CSS - PART 04
- 
+
    NOTIFICATIONS, FOOTER & FINAL RESPONSIVE DESIGN
 ===================================================== */
- 
- 
+
+
 /* =====================================================
    51. NOTIFICATION CONTAINER
 ===================================================== */
- 
+
 .notification-container {
- 
+
     position: fixed;
- 
+
     top: 24px;
- 
+
     right: 24px;
- 
+
     z-index: 20000;
- 
+
     width: min(380px, calc(100vw - 32px));
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 10px;
- 
+
     pointer-events: none;
- 
+
 }
- 
- 
+
+
 .notification-message {
- 
+
     position: relative;
- 
+
     width: 100%;
- 
+
     padding: 15px 18px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-left: 3px solid var(--color-champagne);
- 
+
     border-radius: var(--radius-md);
- 
+
     background: rgba(25, 31, 40, 0.97);
- 
+
     color: var(--color-ivory);
- 
+
     font-size: 12px;
- 
+
     line-height: 1.7;
- 
+
     box-shadow: var(--shadow-deep);
- 
+
     backdrop-filter: blur(18px);
- 
+
     -webkit-backdrop-filter: blur(18px);
- 
+
     pointer-events: auto;
- 
+
     animation: notificationEnter 350ms ease both;
- 
+
 }
- 
- 
+
+
 @keyframes notificationEnter {
- 
+
     from {
- 
+
         opacity: 0;
- 
+
         transform: translateX(18px);
- 
+
     }
- 
+
     to {
- 
+
         opacity: 1;
- 
+
         transform: translateX(0);
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    53. CONFIRMATION DIALOG
 ===================================================== */
- 
+
 .confirmation-dialog {
- 
+
     width: min(440px, calc(100vw - 32px));
- 
+
     max-width: none;
- 
+
     margin: auto;
- 
+
     padding: 28px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-xl);
- 
+
     background: #1A2029;
- 
+
     color: var(--color-silver);
- 
+
     box-shadow: var(--shadow-deep);
- 
+
 }
- 
- 
+
+
 .confirmation-dialog::backdrop {
- 
+
     background: rgba(0, 0, 0, 0.76);
- 
+
     backdrop-filter: blur(5px);
- 
+
     -webkit-backdrop-filter: blur(5px);
- 
+
 }
- 
- 
+
+
 .confirmation-dialog[open] {
- 
+
     animation: dialogEnter 250ms ease both;
- 
+
 }
- 
- 
+
+
 @keyframes dialogEnter {
- 
+
     from {
- 
+
         opacity: 0;
- 
+
         transform: translateY(12px) scale(0.98);
- 
+
     }
- 
+
     to {
- 
+
         opacity: 1;
- 
+
         transform: translateY(0) scale(1);
- 
+
     }
- 
+
 }
- 
- 
+
+
 .dialog-content {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 12px;
- 
+
 }
- 
- 
+
+
 .dialog-eyebrow {
- 
+
     color: var(--color-champagne);
- 
+
     font-size: 10px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 2px;
- 
+
 }
- 
- 
+
+
 .dialog-content h3 {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 21px;
- 
+
     font-weight: 800;
- 
+
 }
- 
- 
+
+
 .dialog-content p {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 13px;
- 
+
     line-height: 1.8;
- 
+
 }
- 
- 
+
+
 .dialog-actions {
- 
+
     margin-top: 14px;
- 
+
     display: flex;
- 
+
     justify-content: flex-end;
- 
+
     flex-wrap: wrap;
- 
+
     gap: 10px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    54. APPLICATION FOOTER
 ===================================================== */
- 
+
 .main-footer {
- 
+
     position: relative;
- 
+
     width: 100%;
- 
+
     padding: 40px 6% 30px;
- 
+
     border-top: 1px solid var(--color-border);
- 
+
     background: rgba(8, 11, 16, 0.48);
- 
+
 }
- 
- 
+
+
 .footer-content {
- 
+
     max-width: 1200px;
- 
+
     margin: 0 auto;
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     align-items: center;
- 
+
     gap: 24px;
- 
+
     text-align: center;
- 
+
 }
- 
- 
+
+
 .footer-brand {
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     gap: 12px;
- 
+
 }
- 
- 
+
+
 .footer-brand-mark {
- 
+
     padding: 6px 10px;
- 
+
     border: 1px solid rgba(216, 187, 131, 0.45);
- 
+
     border-radius: 10px;
- 
+
     background: rgba(216, 187, 131, 0.12);
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 13px;
- 
+
     font-weight: 800;
- 
+
 }
- 
- 
+
+
 .footer-brand-information {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     text-align: left;
- 
+
 }
- 
- 
+
+
 .footer-brand-information strong {
- 
+
     color: var(--color-ivory);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 14px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1.4px;
- 
+
 }
- 
- 
+
+
 .footer-brand-information span {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 9px;
- 
+
     letter-spacing: 1.6px;
- 
+
 }
- 
- 
+
+
 .footer-creator {
- 
+
     display: flex;
- 
+
     flex-direction: column;
- 
+
     gap: 4px;
- 
+
 }
- 
- 
+
+
 .footer-section-label {
- 
+
     color: var(--color-muted-dark);
- 
+
     font-size: 9px;
- 
+
     font-weight: 700;
- 
+
     letter-spacing: 2px;
- 
+
 }
- 
- 
+
+
 .footer-creator strong {
- 
+
     color: var(--color-champagne);
- 
+
     font-family: var(--font-heading);
- 
+
     font-size: 14px;
- 
+
     font-weight: 800;
- 
+
     letter-spacing: 1.2px;
- 
+
 }
- 
- 
+
+
 .footer-creator span:not(.footer-section-label) {
- 
+
     color: var(--color-muted);
- 
+
     font-size: 11px;
- 
+
 }
- 
- 
+
+
 .footer-bottom {
- 
+
     width: 100%;
- 
+
     padding-top: 18px;
- 
+
     border-top: 1px solid var(--color-border);
- 
+
     display: flex;
- 
+
     align-items: center;
- 
+
     justify-content: space-between;
- 
+
     flex-wrap: wrap;
- 
+
     gap: 12px;
- 
+
     color: var(--color-muted-dark);
- 
+
     font-size: 10px;
- 
+
     letter-spacing: 0.8px;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    59. SUBTLE INTERACTION ANIMATIONS
 ===================================================== */
- 
+
 @keyframes softPulse {
- 
+
     0% {
- 
+
         opacity: 1;
- 
+
         box-shadow: 0 0 0 0 rgba(101, 201, 149, 0.24);
- 
+
     }
- 
+
     70% {
- 
+
         opacity: 0.9;
- 
+
         box-shadow: 0 0 0 8px rgba(101, 201, 149, 0);
- 
+
     }
- 
+
     100% {
- 
+
         opacity: 1;
- 
+
         box-shadow: 0 0 0 0 rgba(101, 201, 149, 0);
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    60. RESPONSIVE HEADER
 ===================================================== */
- 
+
 @media (max-width: 700px) {
- 
+
     :root {
- 
+
         --header-height: 72px;
- 
+
     }
- 
+
     .main-header {
- 
+
         padding: 13px 18px;
- 
+
     }
- 
+
     .brand-symbol {
- 
+
         width: 39px;
- 
+
         height: 39px;
- 
+
         font-size: 15px;
- 
+
     }
- 
+
     .brand-name {
- 
+
         font-size: 14px;
- 
+
     }
- 
+
     .brand-tagline {
- 
+
         font-size: 8px;
- 
+
         letter-spacing: 1.4px;
- 
+
     }
- 
+
     .system-status {
- 
+
         padding: 7px 10px;
- 
+
         font-size: 9px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 @media (max-width: 420px) {
- 
+
     .main-header {
- 
+
         gap: 8px;
- 
+
     }
- 
+
     .brand-logo {
- 
+
         gap: 9px;
- 
+
     }
- 
+
     .brand-name {
- 
+
         font-size: 12px;
- 
+
         letter-spacing: 0.7px;
- 
+
     }
- 
+
     .brand-tagline {
- 
+
         font-size: 7px;
- 
+
         letter-spacing: 1px;
- 
+
     }
- 
+
     .system-status {
- 
+
         gap: 6px;
- 
+
         padding: 6px 8px;
- 
+
         font-size: 8px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    61. RESPONSIVE DASHBOARD
 ===================================================== */
- 
+
 @media (max-width: 700px) {
- 
+
     .dashboard-section {
- 
+
         min-height: auto;
- 
+
         padding: 60px 20px 65px;
- 
+
     }
- 
+
     .hero-title {
- 
+
         font-size: clamp(34px, 9vw, 50px);
- 
+
         letter-spacing: -1.7px;
- 
+
     }
- 
+
     .hero-description {
- 
+
         margin-top: 16px;
- 
+
         font-size: 13px;
- 
+
     }
- 
+
     .device-selection-section {
- 
+
         max-width: 480px;
- 
+
         margin-top: 36px;
- 
+
     }
- 
+
     .device-mode-grid {
- 
+
         gap: 14px;
- 
+
     }
- 
+
     .device-mode-card {
- 
+
         min-height: 185px;
- 
+
         padding: 20px 18px;
- 
+
     }
- 
+
     .mode-card-title {
- 
+
         font-size: 15px;
- 
+
     }
- 
+
     .mode-card-description {
- 
+
         font-size: 11px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 @media (max-width: 540px) {
- 
+
     .device-mode-grid {
- 
+
         grid-template-columns: 1fr;
- 
+
         max-width: 380px;
- 
+
         margin: 0 auto;
- 
+
     }
- 
+
     .footer-bottom {
- 
+
         justify-content: center;
- 
+
         text-align: center;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    62. RESPONSIVE NOTIFICATIONS
 ===================================================== */
- 
+
 @media (max-width: 600px) {
- 
+
     .notification-container {
- 
+
         top: 12px;
- 
+
         right: 12px;
- 
+
         width: calc(100vw - 24px);
- 
+
     }
- 
+
     .notification-message {
- 
+
         padding: 13px 15px;
- 
+
         font-size: 11px;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    66. REDUCED MOTION ACCESSIBILITY
 ===================================================== */
- 
+
 @media (prefers-reduced-motion: reduce) {
- 
+
     *,
     *::before,
     *::after {
- 
+
         scroll-behavior: auto !important;
- 
+
         animation-duration: 0.01ms !important;
- 
+
         animation-iteration-count: 1 !important;
- 
+
         transition-duration: 0.01ms !important;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    67. HIGH CONTRAST SUPPORT
 ===================================================== */
- 
+
 @media (prefers-contrast: more) {
- 
+
     :root {
- 
+
         --color-border: rgba(232, 232, 229, 0.35);
- 
+
         --color-border-light: rgba(232, 232, 229, 0.55);
- 
+
         --color-muted: #C3C7CE;
- 
+
     }
- 
+
 }
- 
- 
+
+
 /* =====================================================
    68. FINAL BODY SAFETY
 ===================================================== */
- 
+
 body:has(.app-container.clean-mode) {
- 
+
     overflow: hidden;
- 
+
 }
- 
- 
+
+
 body:has(.app-container.clean-mode) .app-container {
- 
+
     min-height: 0;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    69. FINAL APPLICATION STYLING
 ===================================================== */
- 
+
 .app-container,
 .camera-controls-panel,
 .viewer-connection-panel,
@@ -3759,16 +3759,16 @@ body:has(.app-container.clean-mode) .app-container {
 .device-mode-card,
 .primary-button,
 .secondary-button {
- 
+
     -webkit-tap-highlight-color: transparent;
- 
+
 }
- 
- 
+
+
 /* =====================================================
    END OF PART 04
    END OF STYLE.CSS
- 
+
 /* VERSION 2 FEATURES (MULTI-CAMERA, GATE, TELEMETRY) */
 :root {
     /* Aliases so the kept Version 2 rules use the document palette */
@@ -3785,7 +3785,7 @@ body:has(.app-container.clean-mode) .app-container {
     --radius-control: var(--radius-sm);
     --font-display: var(--font-heading);
 }
- 
+
 .access-gate-overlay {
     position: fixed;
     inset: 0;
@@ -3797,7 +3797,7 @@ body:has(.app-container.clean-mode) .app-container {
     justify-content: center;
     padding: 20px;
 }
- 
+
 .access-gate-card {
     width: 100%;
     max-width: 440px;
@@ -3807,14 +3807,14 @@ body:has(.app-container.clean-mode) .app-container {
     padding: 28px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
- 
+
 .gate-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 12px;
 }
- 
+
 .gate-badge {
     font-size: 11px;
     font-weight: 700;
@@ -3824,20 +3824,20 @@ body:has(.app-container.clean-mode) .app-container {
     padding: 5px 10px;
     border-radius: 999px;
 }
- 
+
 .gate-title {
     font-family: var(--font-display);
     font-size: 22px;
     font-weight: 700;
     margin-bottom: 6px;
 }
- 
+
 .gate-subtitle,
 .gate-hint {
     font-size: 12.5px;
     color: var(--text-secondary);
 }
- 
+
 .gate-clock-strip {
     margin: 16px 0;
     padding: 10px 14px;
@@ -3848,7 +3848,7 @@ body:has(.app-container.clean-mode) .app-container {
     justify-content: space-between;
     font-size: 13px;
 }
- 
+
 .gate-label {
     display: block;
     font-size: 12px;
@@ -3856,7 +3856,7 @@ body:has(.app-container.clean-mode) .app-container {
     color: var(--text-secondary);
     margin-bottom: 8px;
 }
- 
+
 .gate-input {
     width: 100%;
     padding: 14px 16px;
@@ -3868,7 +3868,7 @@ body:has(.app-container.clean-mode) .app-container {
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-control);
 }
- 
+
 .gate-helper-row {
     display: flex;
     align-items: center;
@@ -3876,19 +3876,19 @@ body:has(.app-container.clean-mode) .app-container {
     gap: 8px;
     margin-top: 8px;
 }
- 
+
 .gate-error-message {
     min-height: 20px;
     font-size: 12.5px;
     color: var(--accent-danger);
     margin-top: 8px;
 }
- 
+
 .gate-submit-button {
     width: 100%;
     margin-top: 10px;
 }
- 
+
 .immersive-exit-bar {
     position: fixed;
     top: 14px;
@@ -3904,7 +3904,7 @@ body:has(.app-container.clean-mode) .app-container {
     backdrop-filter: blur(10px);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
- 
+
 .immersive-back-button {
     display: inline-flex;
     align-items: center;
@@ -3918,13 +3918,13 @@ body:has(.app-container.clean-mode) .app-container {
     font-weight: 700;
     cursor: pointer;
 }
- 
+
 .immersive-mode-tag {
     font-size: 11px;
     font-weight: 600;
     color: var(--text-secondary);
 }
- 
+
 .app-container.clean-mode .main-header,
 .app-container.clean-mode .main-footer,
 .app-container.clean-mode .viewer-header-actions,
@@ -3932,7 +3932,7 @@ body:has(.app-container.clean-mode) .app-container {
 .app-container.clean-mode .monitoring-sidebar {
     display: none !important;
 }
- 
+
 .live-telemetry-pill {
     display: inline-flex;
     align-items: center;
@@ -3944,11 +3944,11 @@ body:has(.app-container.clean-mode) .app-container {
     padding: 6px 12px;
     border-radius: 999px;
 }
- 
+
 .system-status.is-live .system-status-indicator {
     background: var(--accent-emerald);
 }
- 
+
 .info-icon-button {
     width: 24px;
     height: 24px;
@@ -3962,26 +3962,26 @@ body:has(.app-container.clean-mode) .app-container {
     display: inline-grid;
     place-items: center;
 }
- 
+
 .info-icon-button.small {
     width: 20px;
     height: 20px;
     font-size: 11px;
 }
- 
+
 .main-content {
     max-width: 1380px;
     margin: 0 auto;
     padding: 28px;
 }
- 
+
 .mode-card-action {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.05em;
     color: var(--accent-gold);
 }
- 
+
 .back-button,
 .primary-button,
 .secondary-button,
@@ -3994,13 +3994,13 @@ body:has(.app-container.clean-mode) .app-container {
     cursor: pointer;
     border: 1px solid var(--border-subtle);
 }
- 
+
 .add-camera-button {
     background: rgba(216, 187, 131, 0.14);
     color: var(--accent-gold);
     border-color: rgba(216, 187, 131, 0.35);
 }
- 
+
 .surveillance-info-strip {
     margin-top: 14px;
     display: grid;
@@ -4011,17 +4011,17 @@ body:has(.app-container.clean-mode) .app-container {
     border-radius: var(--radius-control);
     padding: 14px;
 }
- 
+
 .info-strip-item span {
     display: block;
     font-size: 11px;
     color: var(--text-secondary);
 }
- 
+
 .info-strip-item strong {
     font-size: 13.5px;
 }
- 
+
 .mic-control-box {
     display: flex;
     align-items: center;
@@ -4033,17 +4033,17 @@ body:has(.app-container.clean-mode) .app-container {
     border-radius: var(--radius-control);
     margin-bottom: 14px;
 }
- 
+
 .mic-control-copy strong {
     display: block;
     font-size: 13px;
 }
- 
+
 .mic-control-copy span {
     font-size: 11.5px;
     color: var(--text-secondary);
 }
- 
+
 .mic-toggle-button {
     padding: 8px 14px;
     border-radius: 8px;
@@ -4054,56 +4054,56 @@ body:has(.app-container.clean-mode) .app-container {
     font-weight: 700;
     cursor: pointer;
 }
- 
+
 .mic-toggle-button.active {
     background: rgba(34, 197, 94, 0.16);
     border-color: var(--accent-emerald);
     color: #86EFAC;
 }
- 
+
 .viewer-main-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 310px;
     gap: 20px;
     align-items: start;
 }
- 
+
 @media (max-width: 1060px) {
     .viewer-main-layout {
             grid-template-columns: 1fr;
         }
 }
- 
+
 .viewer-pairing-row {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 14px;
     align-items: end;
 }
- 
+
 @media (max-width: 640px) {
     .viewer-pairing-row {
             grid-template-columns: 1fr;
         }
 }
- 
+
 .multi-camera-grid {
     display: grid;
     gap: 14px;
     grid-template-columns: 1fr;
 }
- 
+
 .multi-camera-grid.cameras-count-2,
 .multi-camera-grid.cameras-count-3,
 .multi-camera-grid.cameras-count-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
- 
+
 .multi-camera-grid.cameras-count-5,
 .multi-camera-grid.cameras-count-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
- 
+
 @media (max-width: 780px) {
     .multi-camera-grid.cameras-count-2,
         .multi-camera-grid.cameras-count-3,
@@ -4113,7 +4113,7 @@ body:has(.app-container.clean-mode) .app-container {
             grid-template-columns: 1fr;
         }
 }
- 
+
 .camera-feed-tile {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -4122,7 +4122,7 @@ body:has(.app-container.clean-mode) .app-container {
     display: flex;
     flex-direction: column;
 }
- 
+
 .tile-header,
 .tile-footer {
     display: flex;
@@ -4132,7 +4132,7 @@ body:has(.app-container.clean-mode) .app-container {
     background: var(--bg-elevated);
     font-size: 11.5px;
 }
- 
+
 .tile-video-wrapper {
     background: #05080C;
     aspect-ratio: 16 / 9;
@@ -4140,17 +4140,17 @@ body:has(.app-container.clean-mode) .app-container {
     align-items: center;
     justify-content: center;
 }
- 
+
 .camera-feed-tile[data-orientation="portrait"] .tile-video-wrapper {
     aspect-ratio: 9 / 16;
     max-height: 480px;
 }
- 
+
 .camera-feed-tile video {
     width: 100%;
     height: 100%;
 }
- 
+
 .tile-remove-btn {
     background: transparent;
     border: none;
@@ -4158,14 +4158,14 @@ body:has(.app-container.clean-mode) .app-container {
     cursor: pointer;
     font-size: 13px;
 }
- 
+
 .sidebar-section-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
 }
- 
+
 .footer-top-bar {
     display: flex;
     justify-content: space-between;
@@ -4175,20 +4175,20 @@ body:has(.app-container.clean-mode) .app-container {
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border-subtle);
 }
- 
+
 /* =====================================================
    VERSION 3 ADDITIONS: LOCATION GATE, PERMISSIONS, LAYOUT
    ===================================================== */
- 
+
 body.app-locked .app-container { visibility: hidden; }
- 
+
 .access-gate-card { max-height: calc(100vh - 32px); overflow-y: auto; }
- 
+
 .gate-section-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .gate-section-top .gate-label { margin-bottom: 0; }
- 
+
 .country-list { display: grid; gap: 8px; margin-bottom: 12px; }
- 
+
 .country-option {
     display: flex; align-items: center; gap: 12px; width: 100%;
     padding: 10px 14px; text-align: left; cursor: pointer;
@@ -4201,12 +4201,12 @@ body.app-locked .app-container { visibility: hidden; }
 .country-option[aria-checked="true"] { border-color: var(--color-champagne); background: rgba(216, 187, 131, 0.10); }
 .country-option:focus-visible, .gate-eye-button:focus-visible { outline: 2px solid var(--color-champagne); outline-offset: 2px; }
 .country-flag { width: 30px; height: 20px; border-radius: 3px; flex-shrink: 0; }
- 
+
 .gate-form { margin-top: 8px; }
 .gate-input-wrap { position: relative; }
 .gate-input-wrap .gate-input { padding-right: 52px; }
 .gate-input:disabled, .access-gate-card select:disabled { opacity: 0.5; cursor: not-allowed; }
- 
+
 .gate-eye-button {
     position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
     width: 36px; height: 36px; display: grid; place-items: center;
@@ -4215,7 +4215,7 @@ body.app-locked .app-container { visibility: hidden; }
 }
 .gate-eye-button svg { width: 20px; height: 20px; }
 .gate-eye-button:hover { color: var(--color-champagne); }
- 
+
 .gate-lockout {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     margin: 10px 0; padding: 10px 14px; font-size: 12.5px;
@@ -4225,7 +4225,7 @@ body.app-locked .app-container { visibility: hidden; }
 .gate-success-message { min-height: 18px; margin-bottom: 8px; font-size: 12.5px; color: var(--color-success); }
 .gate-submit-button { width: 100%; }
 .gate-submit-button:disabled { opacity: 0.5; cursor: not-allowed; }
- 
+
 .permission-list { list-style: none; display: grid; gap: 8px; margin: 16px 0; padding: 0; }
 .permission-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -4235,7 +4235,7 @@ body.app-locked .app-container { visibility: hidden; }
 .permission-status { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--color-muted); }
 .permission-status.granted { color: var(--color-success); }
 .permission-status.denied { color: var(--color-danger); }
- 
+
 .workspace-panel { width: 100%; }
 .panel-heading-actions { display: flex; align-items: center; gap: 8px; }
 .slot-counter-pill {
@@ -4246,72 +4246,72 @@ body.app-locked .app-container { visibility: hidden; }
 .viewer-code-group { flex: 1; min-width: 180px; }
 .empty-grid-placeholder { grid-column: 1 / -1; }
 .system-status-text { letter-spacing: 0.06em; }
- 
+
 .orientation-adaptive { transition: aspect-ratio 0.3s ease; }
 .orientation-adaptive.portrait { aspect-ratio: 9 / 16; max-height: 70vh; margin-inline: auto; }
- 
+
 /* INFO DIALOG */
- 
+
 /* =====================================================
    53. CONFIRMATION DIALOG
 ===================================================== */
- 
+
 .info-dialog {
- 
+
     width: min(440px, calc(100vw - 32px));
- 
+
     max-width: none;
- 
+
     margin: auto;
- 
+
     padding: 28px;
- 
+
     border: 1px solid var(--color-border-light);
- 
+
     border-radius: var(--radius-xl);
- 
+
     background: #1A2029;
- 
+
     color: var(--color-silver);
- 
+
     box-shadow: var(--shadow-deep);
- 
+
 }
- 
+
 .info-dialog::backdrop {
- 
+
     background: rgba(0, 0, 0, 0.76);
- 
+
     backdrop-filter: blur(5px);
- 
+
     -webkit-backdrop-filter: blur(5px);
- 
+
 }
- 
+
 .info-dialog[open] {
- 
+
     animation: dialogEnter 250ms ease both;
- 
+
 }
- 
+
 /* SPACING AND EMPTY-STATE FIXES */
 .notification-message:empty { display: none; }
 .access-gate-card .gate-subtitle { margin-bottom: 16px; }
 .access-gate-card .form-group { margin-bottom: 12px; }
 .access-gate-card .form-group label { display: block; margin-bottom: 6px; }
- 
+
 /* VIEWER LAYOUT: FLOATING LEFT SIDEBAR (VERSION 1 DESIGN) WITH CONTENT OFFSET */
 .viewer-main-layout { grid-template-columns: minmax(0, 1fr); }
 .multi-camera-grid { position: relative; }
 .multi-camera-grid .empty-grid-placeholder { position: relative; inset: auto; min-height: 340px; width: 100%; }
 .multi-camera-grid .camera-feed-tile ~ .empty-grid-placeholder { display: none; }
- 
+
 @media (min-width: 1061px) {
     .viewer-workspace:has(.monitoring-sidebar:not(.collapsed)) .viewer-feeds-column {
         margin-left: calc(var(--sidebar-width) + 24px);
     }
 }
- 
+
 /* VIEWER HEADER: BACK AND ACTIONS ON ONE ROW, HEADING BELOW */
 .viewer-workspace .workspace-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 20px; }
 .viewer-workspace .workspace-heading { order: 3; flex: 1 1 100%; text-align: left; }
@@ -4321,7 +4321,7 @@ body.app-locked .app-container { visibility: hidden; }
         margin-left: calc(var(--sidebar-width) + 24px);
     }
 }
- 
+
 /* MOBILE HEADER: BRAND AND STATUS ON ROW ONE, LIVE TELEMETRY ON ROW TWO */
 .live-telemetry-pill { white-space: nowrap; }
 @media (max-width: 760px) {
@@ -4329,7 +4329,45 @@ body.app-locked .app-container { visibility: hidden; }
     .header-right { flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
     .live-telemetry-pill { order: 3; flex: 1 1 100%; justify-content: center; font-size: 11px; }
 }
- 
+
 /* CLEAN MODE: KEEP THE EXIT BUTTON ABOVE EVERYTHING */
 .immersive-exit-bar { position: fixed; z-index: 30000; pointer-events: auto; }
- 
+
+/* =====================================================
+   PHASE 1: CAMERA GRID BY SLOT COUNT, TILE CONTROLS, CLEAN FULLSCREEN
+   ===================================================== */
+
+#multiCameraGrid { display: grid; gap: 10px; height: clamp(400px, 72vh, 880px); grid-auto-rows: 1fr; align-content: stretch; }
+#multiCameraGrid.slots-1 { grid-template-columns: 1fr; }
+#multiCameraGrid.slots-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#multiCameraGrid.slots-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+#multiCameraGrid.slots-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+
+#multiCameraGrid .camera-feed-tile { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+#multiCameraGrid .tile-video-wrapper { flex: 1; min-height: 0; aspect-ratio: auto !important; position: relative; background: #000; }
+#multiCameraGrid .tile-video-wrapper video { width: 100%; height: 100%; object-fit: contain; display: block; }
+#multiCameraGrid .tile-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+#multiCameraGrid .tile-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+#multiCameraGrid .tile-buttons .secondary-button,
+#multiCameraGrid .empty-slot .secondary-button { padding: 6px 10px; font-size: 11px; min-height: 0; }
+
+.empty-slot {
+    display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; min-width: 0; min-height: 0;
+    color: var(--color-muted); font-size: 12px; background: rgba(37, 44, 55, 0.4);
+    border: 1px dashed var(--color-border-light); border-radius: var(--radius-md);
+}
+.empty-slot strong { color: var(--color-champagne); letter-spacing: 0.08em; }
+
+@media (max-width: 760px) {
+    #multiCameraGrid { height: clamp(440px, 78vh, 900px); }
+    #multiCameraGrid.slots-2 { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+    #multiCameraGrid.slots-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+}
+
+/* CLEAN FULLSCREEN MODE: ONLY THE CAMERA GRID, DIVIDED BY SLOT COUNT */
+.app-container.clean-mode .main-header,
+.app-container.clean-mode .main-footer,
+.app-container.clean-mode .viewer-workspace .workspace-header,
+.app-container.clean-mode .viewer-connection-panel { display: none !important; }
+.app-container.clean-mode .viewer-feeds-column { margin: 0 !important; }
+.app-container.clean-mode #multiCameraGrid { position: fixed; inset: 0; height: auto; gap: 4px; padding: 4px; background: #000; z-index: 900; }
