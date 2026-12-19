@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#11151B">
     <meta name="description" content="ASP Secure Vision - Private Live Camera Monitoring System.">
     <meta name="author" content="Abdullah Shah Paracha">
-    <meta name="application-name" content="ASP Secure Vision"><meta name="application-version" content="1.3">
+    <meta name="application-name" content="ASP Secure Vision">
 
-    <title>ASP Secure Vision 1.3 | Private Live Monitoring System</title>
+    <title>AI CCTV ASP Secure Vision 1.3 | Private Live Monitoring System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -167,7 +167,7 @@
                 <span class="brand-symbol">ASP</span>
                 <span class="brand-information">
                     <strong class="brand-name">SECURE VISION</strong>
-                    <span class="brand-tagline">PRIVATE LIVE MONITORING SYSTEM · VERSION 1.3</span>
+                    <span class="brand-tagline">PRIVATE LIVE MONITORING SYSTEM</span>
                 </span>
             </a>
 
@@ -291,16 +291,6 @@
 
                     <div class="workspace-grid">
                         <div class="workspace-main-column">
-                            <div class="camera-quick-bar" id="cameraQuickBar">
-                                <button type="button" class="icon-control" id="cameraCleanToggle" aria-label="Toggle clean camera view" title="Show or hide camera information">▣</button>
-                                <span class="camera-screen-warning" id="cameraScreenWarning">Keep this screen awake while the camera is active.</span>
-                            </div>
-                            <div class="camera-emergency-row" id="cameraEmergencyRow">
-                                <span class="emergency-state" id="cameraEmergencyState">READY</span>
-                                <button type="button" class="emergency-talk-button" id="cameraEmergencyButton" aria-pressed="false">
-                                    <span aria-hidden="true">●</span> HOLD TO TALK
-                                </button>
-                            </div>
                             <div class="camera-preview-container">
                                 <div class="video-frame orientation-adaptive" id="localVideoFrame">
                                     <video id="localVideo" class="camera-video" autoplay muted playsinline></video>
@@ -322,14 +312,6 @@
                                     </div>
 
                                     <div class="camera-mode-label" id="cameraPreviewMode">CAMERA NOT SELECTED</div>
-                                    <div class="camera-clean-hud" id="cameraCleanHud">
-                                        <span id="cameraHudConnection">DEVICE WAITING</span>
-                                        <span id="cameraHudLive">NOT LIVE</span>
-                                        <span id="cameraHudCamera">CAMERA OFF</span>
-                                        <span id="cameraHudMic">MIC OFF</span>
-                                        <span id="cameraHudElapsed">00:00</span>
-                                        <span id="cameraHudMessage" class="camera-hud-message"></span>
-                                    </div>
                                 </div>
                             </div>
 
@@ -370,6 +352,13 @@
                                     </select>
                                     <span class="field-description">Leave on Automatic. The monitoring device controls front and back cameras.</span>
                                 </div>
+
+                                <div class="privacy-banner hidden" id="privacyBanner" role="status">CAMERA IS LIVE. DO NOT LOCK THE SCREEN.</div>
+
+                                <button type="button" class="emergency-button" id="emergencyButton" aria-pressed="false" data-tip="Press once, speak, press again to stop. The monitoring device will hear you.">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z M6 11a6 6 0 0 0 12 0 M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                    <span>EMERGENCY TALK</span>
+                                </button>
 
                                 <div class="camera-action-buttons">
                                     <button type="button" class="primary-button" id="cameraStartButton">
@@ -467,13 +456,6 @@
                                 </div>
                             </div>
 
-                            <div class="viewer-quick-toolbar" id="viewerQuickToolbar" aria-label="Quick monitoring controls">
-                                <button type="button" class="secondary-button" id="muteAllButton" title="Mute all camera audio">Mute all</button>
-                                <button type="button" class="secondary-button" id="talkAllButton" title="Enable microphone on all cameras">Enable all microphones</button>
-                                <button type="button" class="secondary-button" id="sendCameraMessageButton" title="Send a message to the selected camera">Message selected camera</button>
-                                <button type="button" class="secondary-button" id="settingsOpenButton" title="Open display settings">Display settings</button>
-                                <span class="toolbar-shortcut-hint">1–6: focus · M: mute · Esc: return</span>
-                            </div>
                             <div class="multi-camera-grid cameras-count-0" id="multiCameraGrid">
                                 <div class="monitoring-placeholder empty-grid-placeholder" id="viewerPlaceholder">
                                     <span class="placeholder-icon">
@@ -648,7 +630,7 @@
                 </div>
 
                 <div class="footer-bottom">
-                    <span>© 2026 ASP Secure Vision. All Rights Reserved.</span>
+                    <span>© 2026 ASP Secure Vision. All Rights Reserved. | AI CCTV ASP Secure Vision 1.3</span>
                     <span>ASP GROUP OF TECHNOLOGIES</span>
                 </div>
             </div>
@@ -658,41 +640,6 @@
     <!-- =========================================
          DIALOGS AND NOTIFICATIONS (AT ROOT SO THEY WORK BEFORE AND AFTER UNLOCK)
     ========================================== -->
-    <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
-        <div class="dialog-content settings-content">
-            <span class="dialog-eyebrow">VERSION 1.3</span>
-            <h3 id="settingsTitle">Display & Accessibility Settings</h3>
-            <div class="settings-grid">
-                <label>Theme
-                    <select id="prefTheme"><option value="system">System / automatic</option><option value="dark">Dark</option><option value="light">Light</option></select>
-                </label>
-                <label>Font size
-                    <select id="prefFontSize"><option value="normal">Normal</option><option value="large">Large</option><option value="xlarge">Extra large</option></select>
-                </label>
-                <label>Tile spacing
-                    <select id="prefGap"><option value="normal">Normal</option><option value="compact">Compact</option><option value="wide">Wide</option></select>
-                </label>
-                <label>Corner radius
-                    <select id="prefRadius"><option value="normal">Normal</option><option value="square">Square</option><option value="round">Rounded</option></select>
-                </label>
-                <label class="settings-check"><input type="checkbox" id="prefReduceMotion"> Reduce motion</label>
-                <label class="settings-check"><input type="checkbox" id="prefBigText"> Large text / readability mode</label>
-                <label class="settings-check"><input type="checkbox" id="prefReading"> High-contrast reading mode</label>
-                <label class="settings-check"><input type="checkbox" id="prefAutoNight"> Automatic night theme</label>
-            </div>
-            <p class="settings-note">Preferences are saved on this browser/device. Browser permissions and media playback still depend on browser and operating-system policies.</p>
-            <div class="dialog-actions">
-                <button type="button" class="secondary-button" id="settingsResetButton">RESET</button>
-                <button type="button" class="primary-button" id="settingsCloseButton">DONE</button>
-            </div>
-        </div>
-    </dialog>
-
-    <div class="alert-history-panel hidden" id="alertHistoryPanel" aria-live="polite">
-        <div class="alert-history-heading"><strong>SECURITY &amp; CONNECTION ALERTS</strong><button type="button" id="alertHistoryClose" aria-label="Close alerts">×</button></div>
-        <div id="alertHistoryList"></div>
-    </div>
-
     <dialog class="info-dialog" id="infoDialog" aria-labelledby="infoDialogTitle">
         <div class="dialog-content">
             <span class="dialog-eyebrow">FEATURE GUIDE</span>

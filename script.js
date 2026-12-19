@@ -1,5 +1,5 @@
 "use strict";
-/* ASP SECURE VISION - VERSION 1.3 - script.js
+/* AI CCTV ASP SECURE VISION 1.3 - script.js
    Flow: location + dynamic code -> permissions -> dashboard -> camera / monitoring.
    Signaling (Firebase) carries only connection setup data. Video and audio go directly device to device. */
 
@@ -46,8 +46,8 @@ const INFO = {
 };
 
 const S = { loc: null, db: null, auth: null, offset: 0, autoReconnect: true, sound: false, unlocked: false };
-const cam = { stream: null, pc: null, dc: null, ref: null, code: null, timer: null, used: false, mic: false, emergency: false, facing: "environment", battery: null, pending: [], failTimer: null };
-const view = { sessions: new Map(), focus: null, seq: 0, startedAt: 0, ticker: null, statsTimer: null };
+const cam = { stream: null, pc: null, dc: null, ref: null, code: null, timer: null, used: false, monOn: false, emg: false, wake: null, switching: false, facing: "environment", battery: null, pending: [], failTimer: null };
+const view = { sessions: new Map(), focus: null, spot: null, seq: 0, startedAt: 0, ticker: null, statsTimer: null };
 
 /* ---------- helpers ---------- */
 const text = (id, v) => { const e = $(id); if (e) e.textContent = v; };
@@ -93,16 +93,6 @@ function tick() {
     if (S.unlocked) {
         text("headerLiveDate", date); text("headerLiveClock", time);
         text("liveDateTime", `${date} ${time}`); text("cameraLiveDateTime", `${date} ${time}`);
-        if (cam.startedAt && cam.stream) {
-            const elapsed = Math.floor((Date.now()-cam.startedAt)/1000);
-            text("cameraHudElapsed", `${String(Math.floor(elapsed/60)).padStart(2,"0")}:${String(elapsed%60).padStart(2,"0")}`);
-        }
-        view.sessions.forEach(s => {
-            if (s.disconnectedAt) {
-                const mins = Math.max(0, Math.floor((Date.now()-s.disconnectedAt)/60000));
-                s.info.textContent = `LAST SEEN ${mins ? `${mins} MIN AGO` : "JUST NOW"}`;
-            }
-        });
     }
 }
 
@@ -192,11 +182,11 @@ async function askMedia(constraints, id) {
     catch (e) { setPerm(id, "denied"); return false; }
 }
 async function permissionsGranted() {
-    if (!navigator.permissions) return false;
     try {
         const r = await Promise.all(["camera", "microphone", "geolocation"].map((n) => navigator.permissions.query({ name: n })));
         return r.every((p) => p.state === "granted");
-    } catch (e) { return false; }
+    } catch (e) { /* this browser cannot report permission state */ }
+    try { return localStorage.getItem("asv_perm_ok") === "1"; } catch (e) { return false; }
 }
 async function requestPermissions() {
     const b = $("allowPermissionsButton");
@@ -220,6 +210,7 @@ async function requestPermissions() {
 
 function startApp() {
     S.unlocked = true;
+    try { localStorage.setItem("asv_perm_ok", "1"); } catch (e) { /* storage unavailable */ }
     show("permissionGateOverlay", false);
     document.body.classList.remove("app-locked");
     const label = `${S.loc.city}, ${S.loc.region}, Pakistan`;
@@ -272,7 +263,7 @@ async function refreshDevices() {
 }
 function cameraConstraints() {
     const id = $("cameraSelect").value;
-    return { video: id ? { deviceId: { exact: id } } : { facingMode: { ideal: cam.facing } }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+    return { video: id ? { deviceId: { exact: id } } : { facingMode: { ideal: cam.facing } }, audio: true };
 }
 function facingNow() {
     const t = cam.stream && cam.stream.getVideoTracks()[0];
@@ -283,30 +274,22 @@ const facingLabel = (f) => (f === "user" ? "FRONT" : f === "environment" ? "BACK
 
 function applyStream(stream) {
     cam.stream = stream;
-    stream.getAudioTracks().forEach((t) => { t.enabled = cam.mic || cam.emergency; });
+    applyAudio();
+    show("privacyBanner", true);
     $("localVideo").srcObject = stream;
     show("cameraPlaceholder", false); show("cameraLiveIndicator", true);
     text("cameraPreviewMode", `${facingLabel(facingNow())} CAMERA`);
-    text("cameraStatus", "CAMERA LIVE"); text("cameraMicStatusText", cam.mic ? "ON" : "OFF"); updateCameraHud();
+    text("cameraStatus", "CAMERA LIVE");
 }
 async function getCameraStream() {
     try { return await navigator.mediaDevices.getUserMedia(cameraConstraints()); }
     catch (e) { const c = cameraConstraints(); c.audio = false; return navigator.mediaDevices.getUserMedia(c); }
 }
-async function requestCameraWakeLock() {
-    if (!("wakeLock" in navigator) || !cam.stream) return;
-    try { if (cam.wakeLock && cam.wakeLock.released === false) return; cam.wakeLock = await navigator.wakeLock.request("screen"); }
-    catch (e) { /* browser or power policy may deny wake lock */ }
-}
 async function startCamera() {
-    cam.mic = false; cam.emergency = false; cam.startedAt = Date.now(); cam.latestMessage = "";
     $("cameraStartButton").disabled = true;
     try {
         applyStream(await getCameraStream());
-        cam.lastDeviceId = $("cameraSelect").value;
-        cam.stream.getAudioTracks().forEach(t => { t.enabled = false; });
-        await requestCameraWakeLock();
-        updateCameraHud();
+        lockScreen();
         await refreshDevices();
         $("cameraStopButton").disabled = false;
         await createPairing();
@@ -315,53 +298,33 @@ async function startCamera() {
         text("cameraPairingMessage", e.message === "signaling-unavailable" ? "Signaling service is unavailable. Check your internet connection." : "Camera could not start. Check permissions and that no other app is using it.");
     }
 }
-async function restartStream(previousFacingOverride = cam.facing) {
-    if (!cam.stream) return;
-    const previousFacing = previousFacingOverride;
-    const previousDevice = cam.lastDeviceId || "";
-    const old = cam.stream;
-    const selected = $("cameraSelect").value;
-    old.getTracks().forEach((t) => t.stop());
-    cam.stream = null;
-    try {
-        const next = await getCameraStream();
-        applyStream(next);
-        cam.lastDeviceId = selected;
-        if (cam.pc) {
-            for (const sender of cam.pc.getSenders()) {
-                const track = next.getTracks().find((x) => sender.track && x.kind === sender.track.kind);
-                if (track) await sender.replaceTrack(track);
-            }
-        }
-        sendMeta();
-    } catch (e) {
-        $("cameraSelect").value = previousDevice;
-        cam.facing = previousFacing;
-        try {
-            const rollback = await getCameraStream();
-            applyStream(rollback);
-            if (cam.pc) {
-                for (const sender of cam.pc.getSenders()) {
-                    const track = rollback.getTracks().find((x) => sender.track && x.kind === sender.track.kind);
-                    if (track) await sender.replaceTrack(track);
-                }
-            }
-            notify("Camera switch failed. Previous camera restored.");
-        } catch (rollbackError) {
-            stopCamera();
-            text("cameraPairingMessage", "Camera switch failed and the previous camera could not be restored. Press START CAMERA.");
-        }
-    }
+function swapSenders(next) {
+    if (cam.pc) cam.pc.getSenders().forEach((s) => { const x = next.getTracks().find((k) => s.track && k.kind === s.track.kind); if (x) s.replaceTrack(x); });
 }
-
+async function restartStream() {
+    if (!cam.stream || cam.switching) return;
+    cam.switching = true;
+    const prev = cam.facing;
+    cam.stream.getTracks().forEach((k) => k.stop()); /* the old camera must be released first, or phones cannot open the other one */
+    try {
+        let next;
+        try { next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: cam.facing } }, audio: true }); }
+        catch (e) { next = await getCameraStream(); }
+        applyStream(next); swapSenders(next);
+    } catch (e) {
+        cam.facing = prev;
+        try { const back = await getCameraStream(); applyStream(back); swapSenders(back); notify("Could not switch the camera. The previous camera was restored."); }
+        catch (x) { stopCamera(); notify("Camera stopped. Press START CAMERA again."); }
+    }
+    cam.switching = false; sendMeta();
+}
 function stopCamera() {
     clearInterval(cam.timer); clearTimeout(cam.failTimer);
     closePeer(true);
     if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
     cam.stream = null; $("localVideo").srcObject = null;
     show("cameraPlaceholder", true); show("cameraLiveIndicator", false);
-    cam.emergency = false; cam.mic = false; updateCameraHud();
-    text("cameraStatus", "CAMERA OFFLINE"); text("cameraMicStatusText", "OFF"); text("cameraPreviewMode", "CAMERA NOT SELECTED");
+    text("cameraStatus", "CAMERA OFFLINE"); text("cameraMicStatusText", "OFF"); show("privacyBanner", false); releaseScreen(); text("cameraPreviewMode", "CAMERA NOT SELECTED");
     text("cameraPairingCode", "------"); text("pairingCodeExpiry", "WAITING FOR CAMERA"); text("cameraPairingMessage", "No active pairing code.");
     $("cameraStartButton").disabled = false; $("cameraStopButton").disabled = true;
 }
@@ -369,7 +332,7 @@ function closePeer(removeNode) {
     if (cam.ref) { cam.ref.off(); ["answer", "viewerCandidates", "restart", "used"].forEach((k) => cam.ref.child(k).off()); if (removeNode) cam.ref.remove().catch(() => {}); }
     if (cam.dc) { try { cam.dc.close(); } catch (e) { /* closed */ } }
     if (cam.pc) cam.pc.close();
-    cam.pc = cam.dc = cam.ref = null; cam.used = false; cam.pending = [];
+    cam.pc = cam.dc = cam.ref = null; cam.used = false; cam.pending = []; cam.monOn = false; setEmergency(false);
 }
 
 async function createPairing() {
@@ -383,17 +346,8 @@ async function createPairing() {
     cam.dc.onmessage = (m) => {
         try {
             const c = JSON.parse(m.data);
-            if (c.cmd === "facing" && (c.value === "user" || c.value === "environment")) {
-                const oldFacing = cam.facing; cam.facing = c.value; $("cameraSelect").value = ""; restartStream(oldFacing);
-             } else if (c.event === "viewer-message") {
-                cam.latestMessage = String(c.message || "").slice(0, 240);
-                text("cameraHudMessage", cam.latestMessage);
-                notify(`Monitor message: ${cam.latestMessage}`);
-            } else if (c.cmd === "microphone") {
-                cam.mic = !!c.enabled;
-                if (cam.stream) cam.stream.getAudioTracks().forEach((t) => { t.enabled = cam.mic || cam.emergency; });
-                text("cameraMicStatusText", cam.mic ? "ON" : "OFF"); sendMeta(); updateCameraHud();
-            }
+            if (c.cmd === "facing" && (c.value === "user" || c.value === "environment")) { cam.facing = c.value; $("cameraSelect").value = ""; restartStream(); }
+            if (c.cmd === "mic") { cam.monOn = !!c.on; applyAudio(); }
         } catch (e) { /* ignore invalid command */ }
     };
     cam.code = await newCode();
@@ -402,9 +356,9 @@ async function createPairing() {
     pc.onicecandidate = (e) => { if (e.candidate) ref.child("cameraCandidates").push(JSON.stringify(e.candidate)); };
     pc.onconnectionstatechange = () => {
         const st = pc.connectionState;
-        if (st === "connected") { clearTimeout(cam.failTimer); text("cameraStatus", "VIEWER CONNECTED"); text("cameraPairingMessage", "Monitoring device connected."); updateCameraHud(); }
+        if (st === "connected") { clearTimeout(cam.failTimer); text("cameraStatus", "VIEWER CONNECTED"); text("cameraPairingMessage", "Monitoring device connected."); }
         if (st === "failed" || st === "disconnected") {
-            text("cameraStatus", "VIEWER DISCONNECTED"); updateCameraHud();
+            text("cameraStatus", "VIEWER DISCONNECTED");
             clearTimeout(cam.failTimer);
             cam.failTimer = setTimeout(() => { if (cam.pc === pc && pc.connectionState !== "connected" && cam.stream) createPairing().catch(() => {}); }, 30000);
         }
@@ -447,18 +401,30 @@ async function createPairing() {
     }, 1000);
 }
 
+const orientNow = () => { const v = $("localVideo"); return v.videoHeight > v.videoWidth ? "portrait" : "landscape"; };
+function applyAudio() {
+    const on = cam.monOn || cam.emg;
+    if (cam.stream) cam.stream.getAudioTracks().forEach((k) => { k.enabled = on; });
+    text("cameraMicStatusText", cam.stream ? (on ? "LIVE" : "OFF") : "OFF");
+    sendMeta();
+}
+function setEmergency(on) {
+    cam.emg = on;
+    const b = $("emergencyButton");
+    if (b) { b.setAttribute("aria-pressed", String(on)); b.classList.toggle("active", on); b.querySelector("span").textContent = on ? "STOP TALKING" : "EMERGENCY TALK"; }
+    applyAudio();
+}
+function toggleEmergency() { if (!cam.stream) return notify("Start the camera first."); setEmergency(!cam.emg); }
+async function lockScreen() {
+    try {
+        if (navigator.wakeLock && !cam.wake) { cam.wake = await navigator.wakeLock.request("screen"); cam.wake.addEventListener("release", () => { cam.wake = null; }); }
+    } catch (e) { cam.wake = null; }
+}
+function releaseScreen() { if (cam.wake) { cam.wake.release().catch(() => {}); cam.wake = null; } }
 function sendMeta() {
     if (!cam.dc || cam.dc.readyState !== "open") return;
     const b = cam.battery;
-    const vt = cam.stream && cam.stream.getVideoTracks()[0];
-    const settings = vt && vt.getSettings ? vt.getSettings() : {};
-    const orientation = (settings.height && settings.width) ? (settings.height > settings.width ? "portrait" : "landscape") :
-        (screen.orientation && screen.orientation.type ? (screen.orientation.type.includes("portrait") ? "portrait" : "landscape") : "unknown");
-    cam.dc.send(JSON.stringify({ event: "meta", data: { facing: facingNow(), mic: cam.mic, emergency: cam.emergency, orientation,
-        width: settings.width || 0, height: settings.height || 0,
-        loc: S.loc ? `${S.loc.city}, ${S.loc.region}` : "",
-        audioAvailable: !!(cam.stream && cam.stream.getAudioTracks().length),
-        battery: b ? { level: b.level, charging: b.charging } : null } }));
+    cam.dc.send(JSON.stringify({ facing: facingNow(), mic: cam.monOn || cam.emg, emg: cam.emg, orient: orientNow(), loc: S.loc ? `${S.loc.city}, ${S.loc.region}` : "", battery: b ? { level: b.level, charging: b.charging } : null }));
 }
 async function initBattery() {
     if (!navigator.getBattery) return;
@@ -481,7 +447,7 @@ function emptySlot() {
 }
 function layoutGrid() {
     const n = view.sessions.size, slots = n === 0 ? 1 : [1, 2, 4, 4, 6, 6][n - 1], grid = $("multiCameraGrid");
-    grid.className = `multi-camera-grid slots-${slots}`;
+    grid.className = `multi-camera-grid slots-${slots}${view.spot ? " spotlight" : ""}`;
     grid.querySelectorAll(".empty-slot").forEach((e) => e.remove());
     for (let i = n; n > 0 && i < slots; i++) grid.appendChild(emptySlot());
     show("viewerPlaceholder", n === 0);
@@ -531,43 +497,66 @@ async function pollStats() {
     paintFocus();
 }
 
+const ICONS = {
+    sound: "M4 9v6h4l5 4V5L8 9H4z M16.5 8.5a5 5 0 010 7 M19 6a8.5 8.5 0 010 12",
+    mute: "M4 9v6h4l5 4V5L8 9H4z M17 9l5 6 M22 9l-5 6",
+    flip: "M5 8h11l-3-3 M19 16H8l3 3",
+    more: "M12 5v.01 M12 12v.01 M12 19v.01",
+    expand: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"
+};
+function icon(name) {
+    const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", ICONS[name]); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2");
+    p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+    s.appendChild(p);
+    return s;
+}
+function sendCmd(sess, obj) {
+    if (sess.channel && sess.channel.readyState === "open") { sess.channel.send(JSON.stringify(obj)); return true; }
+    return false;
+}
+function setSpot(id) {
+    view.spot = view.spot === id ? null : id;
+    $("multiCameraGrid").classList.toggle("spotlight", !!view.spot);
+    view.sessions.forEach((s) => s.tile.classList.toggle("spot-tile", s.id === view.spot));
+}
+function handleEmergency(sess) {
+    const on = !!sess.meta.emg;
+    if (on && !sess.emg) {
+        sess.emg = true; sess.video.muted = false; sess.paintSound();
+        sess.tile.classList.add("emergency"); notify(`Camera ${sess.id} wants to speak.`);
+    } else if (!on && sess.emg) {
+        sess.emg = false; sess.video.muted = !sess.soundOn; sess.paintSound();
+        sess.tile.classList.remove("emergency");
+    }
+}
+
 function buildTile(id) {
     const tile = document.createElement("article");
     tile.className = "camera-feed-tile"; tile.dataset.orientation = "landscape";
     const head = document.createElement("div"); head.className = "tile-header";
     const title = document.createElement("strong"); title.textContent = `CAMERA ${id}`;
-    const rm = document.createElement("button"); rm.type = "button"; rm.className = "tile-remove-btn"; rm.textContent = "×"; rm.title = "Disconnect this camera";
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "tile-remove-btn"; rm.textContent = "REMOVE";
     head.append(title, rm);
     const wrap = document.createElement("div"); wrap.className = "tile-video-wrapper";
-    const video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.muted = !S.sound;
-    video.style.objectFit = $("fitModeSelect").value;
+    const video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.muted = true;
+    video.disablePictureInPicture = true; video.style.objectFit = $("fitModeSelect").value;
     wrap.appendChild(video);
     const foot = document.createElement("div"); foot.className = "tile-footer";
     const info = document.createElement("span"); info.textContent = "CONNECTING";
     const btns = document.createElement("div"); btns.className = "tile-buttons";
-    const mk = (label) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondary-button"; b.textContent = label; return b; };
-    const snd = mk("◖))"), flip = mk("↻"), more = mk("ⓘ");
-    snd.title = "Turn camera sound on or off"; snd.setAttribute("aria-label", "Turn camera sound on or off");
-    flip.title = "Switch front or back camera"; flip.setAttribute("aria-label", "Switch camera");
-    more.title = "Show camera details"; more.setAttribute("aria-label", "Show camera details");
-    const emergencyDot = document.createElement("span"); emergencyDot.className = "tile-emergency-dot hidden"; emergencyDot.textContent = "●";
-    wrap.appendChild(emergencyDot);
-    const meter = document.createElement("div"); meter.className = "audio-meter"; meter.setAttribute("aria-label", "Audio activity");
-    for (let i=0;i<5;i++) { const bar=document.createElement("i"); meter.appendChild(bar); }
-    foot.append(info, meter, btns); tile.append(head, wrap, foot);
-    const paintSound = () => { snd.textContent = video.muted ? "◖))" : "◖)))"; snd.classList.toggle("active", !video.muted); };
-    paintSound();
-    snd.onclick = () => {
-        const sess = view.sessions.get(id);
-        if (!sess) return;
-        sess.soundWanted = !sess.soundWanted;
-        if (sess.soundWanted) startAudioMeter(sess);
-        if (!sess.emergency) video.muted = !sess.soundWanted;
-        if (sess.channel && sess.channel.readyState === "open") sess.channel.send(JSON.stringify({ cmd: "microphone", enabled: sess.soundWanted }));
-        paintSound();
+    const mk = (name, tip) => { const b = document.createElement("button"); b.type = "button"; b.className = "tile-icon"; b.dataset.tip = tip; b.setAttribute("aria-label", tip); b.appendChild(icon(name)); return b; };
+    const snd = mk("sound", ""), flip = mk("flip", "Switch front or back camera"), spot = mk("expand", "Enlarge or restore this camera"), more = mk("more", "Camera details");
+    btns.append(snd, flip, spot, more); foot.append(info, btns);
+    tile.append(head, wrap, foot);
+    const paintSound = () => {
+        const tip = video.muted ? "Sound is off. Click to listen." : "Sound is on. Click to mute.";
+        snd.replaceChildren(icon(video.muted ? "mute" : "sound")); snd.dataset.tip = tip; snd.setAttribute("aria-label", tip);
     };
+    paintSound();
     video.addEventListener("resize", () => { tile.dataset.orientation = video.videoHeight > video.videoWidth ? "portrait" : "landscape"; });
-    return { tile, video, info, rm, paintSound, flip, more, emergencyDot, meter };
+    return { tile, video, info, rm, paintSound, snd, flip, spot, more };
 }
 
 async function connectViewer() {
@@ -593,56 +582,39 @@ async function connectViewer() {
 
 async function createSession(code, ref, data) {
     const id = ++view.seq, pc = new RTCPeerConnection(RTC_CONFIG), t = buildTile(id);
-    const sess = { id, code, pc, ref, tile: t.tile, video: t.video, info: t.info, meta: {}, retry: 0, pending: [], closing: false, lastN: null, timer: null, paintSound: t.paintSound, emergency: false, soundWanted: false, previousMuted: true, disconnectedAt: 0, emergencyDot: t.emergencyDot };
+    const sess = { id, code, pc, ref, tile: t.tile, video: t.video, info: t.info, meta: {}, retry: 0, pending: [], closing: false, lastN: null, timer: null, paintSound: t.paintSound, soundOn: S.sound, emg: false };
     view.sessions.set(id, sess);
     $("multiCameraGrid").appendChild(t.tile);
     layoutGrid(); viewerState();
-    t.tile.addEventListener("click", (ev) => {
-        if (ev.target.closest("button")) return;
-        if (view.focus === id && t.tile.classList.contains("expanded")) exitTileFocus();
-        else focusTile(id);
-    });
+    t.tile.addEventListener("click", () => { view.focus = id; paintFocus(); });
     t.rm.onclick = () => removeSession(id, true);
-    t.flip.onclick = () => {
-        if (sess.channel && sess.channel.readyState === "open") sess.channel.send(JSON.stringify({ cmd: "facing", value: sess.meta.facing === "user" ? "environment" : "user" }));
-        else notify("Camera is not connected.");
-    };
+    sess.setSound = (on) => { sess.soundOn = on; if (!sess.emg) t.video.muted = !on; sendCmd(sess, { cmd: "mic", on }); t.paintSound(); };
+    t.snd.onclick = () => sess.setSound(!sess.soundOn);
+    t.flip.onclick = () => { if (!sendCmd(sess, { cmd: "facing", value: sess.meta.facing === "user" ? "environment" : "user" })) notify("Camera is not connected."); };
+    t.spot.onclick = () => setSpot(id);
+    t.tile.addEventListener("dblclick", () => setSpot(id));
     t.more.onclick = () => { view.focus = id; paintFocus(); setSidebar(true); };
     view.focus = id;
 
-    pc.ontrack = (e) => {
-        t.video.srcObject = e.streams[0]; t.video.muted = !sess.soundWanted;
-        t.video.play().catch(() => {});
-        if (sess.soundWanted || sess.emergency) startAudioMeter(sess);
-    };
+    pc.ontrack = (e) => { t.video.srcObject = e.streams[0]; t.video.play().catch(() => {}); };
     pc.ondatachannel = (e) => {
-        sess.channel = e.channel; e.channel.onmessage = (m) => {
+        sess.channel = e.channel;
+        e.channel.onopen = () => sendCmd(sess, { cmd: "mic", on: sess.soundOn });
+        e.channel.onmessage = (m) => {
             try {
-                const msg = JSON.parse(m.data);
-                if (msg.event === "emergency-start") {
-                    sess.emergency = true; sess.previousMuted = t.video.muted; t.video.muted = false; startAudioMeter(sess);
-                    t.tile.classList.add("emergency-active"); t.emergencyDot.classList.remove("hidden");
-                    notify(`Camera ${id} wants to speak. Emergency audio is active.`);
-                    addAlert("Emergency talk requested", `Camera ${id} activated its emergency talk control.`, `Camera ${id}`);
-                } else if (msg.event === "emergency-end") {
-                    sess.emergency = false; t.video.muted = sess.previousMuted !== false;
-                    t.tile.classList.remove("emergency-active"); t.emergencyDot.classList.add("hidden");
-                    notify(`Camera ${id} ended emergency talk.`);
-                } else if (msg.event === "meta") {
-                    sess.meta = msg.data || {};
-                    t.tile.dataset.orientation = sess.meta.orientation || "landscape";
-                    t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA${sess.meta.audioAvailable === false ? " · MIC UNAVAILABLE" : (sess.meta.mic ? " · MIC ON" : " · MIC OFF")}`;
-                    if (view.focus === id) paintFocus();
-                }
-            } catch (x) { /* ignore */ }
+                sess.meta = JSON.parse(m.data);
+                if (sess.meta.orient) t.tile.dataset.orientation = sess.meta.orient;
+                t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA${sess.meta.mic ? " - MIC ON" : ""}`;
+                handleEmergency(sess);
+                if (view.focus === id) paintFocus();
+            } catch (x) { /* ignore invalid message */ }
         };
     };
     pc.onicecandidate = (e) => { if (e.candidate) ref.child("viewerCandidates").push(JSON.stringify(e.candidate)); };
     pc.onconnectionstatechange = () => {
         const st = pc.connectionState;
         t.tile.classList.toggle("is-live", st === "connected");
-        if (st === "connected") { sess.startedAt = sess.startedAt || Date.now(); sess.retry = 0; sess.disconnectedAt = 0; clearTimeout(sess.timer); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA`; t.tile.classList.remove("is-disconnected"); }
-        if (st === "disconnected" || st === "failed") { sess.disconnectedAt = Date.now(); t.tile.classList.add("is-disconnected"); addAlert("Camera connection interrupted", `WebRTC state: ${st}.`, `Camera ${id}`); }
+        if (st === "connected") { sess.startedAt = sess.startedAt || Date.now(); sess.retry = 0; clearTimeout(sess.timer); t.info.textContent = `${facingLabel(sess.meta.facing)} CAMERA`; }
         if ((st === "failed" || st === "disconnected") && !sess.closing) scheduleRetry(sess);
         viewerState(); paintFocus();
     };
@@ -680,10 +652,8 @@ function removeSession(id, removeNode) {
     s.closing = true; clearTimeout(s.timer);
     s.ref.off(); s.ref.child("cameraCandidates").off(); s.ref.child("offer").off();
     if (removeNode) s.ref.remove().catch(() => {});
-    if (s.audioFrame) cancelAnimationFrame(s.audioFrame);
-    if (s.audioContext) s.audioContext.close().catch(()=>{});
     s.pc.close(); s.tile.remove(); view.sessions.delete(id);
-    if (view.focus === id) exitTileFocus();
+    if (view.spot === id) { view.spot = null; $("multiCameraGrid").classList.remove("spotlight"); }
     if (view.focus === id) view.focus = view.sessions.size ? [...view.sessions.keys()].pop() : null;
     layoutGrid(); viewerState(); paintFocus();
 }
@@ -721,147 +691,20 @@ function exitImmersive() {
     syncImmersive();
 }
 
-
-/* ---------- VERSION 1.3: orientation, emergency audio, preferences and shortcuts ---------- */
-function updateCameraHud() {
-    text("cameraEmergencyState", cam.emergency ? "EMERGENCY TALK ACTIVE" : (cam.mic ? "MICROPHONE ON" : "MICROPHONE OFF"));
-    text("cameraHudConnection", cam.pc && cam.pc.connectionState === "connected" ? "DEVICE CONNECTED" : "WAITING FOR MONITOR");
-    text("cameraHudLive", cam.stream ? "YOU ARE LIVE" : "NOT LIVE");
-    text("cameraHudCamera", cam.stream ? "CAMERA ACTIVE" : "CAMERA OFF");
-    text("cameraHudMic", (cam.mic || cam.emergency) ? "MIC ON" : "MIC OFF");
-    text("cameraHudMessage", cam.latestMessage || "");
-    text("cameraMicStatusText", (cam.mic || cam.emergency) ? "ON" : "OFF");
-    const b = $("cameraEmergencyButton");
-    if (b) { b.classList.toggle("is-active", cam.emergency); b.setAttribute("aria-pressed", String(cam.emergency)); b.innerHTML = cam.emergency ? "<span aria-hidden='true'>●</span> END TALK" : "<span aria-hidden='true'>●</span> START TALK"; }
-}
-function setEmergencyTalk(on) {
-    if (!cam.stream) { notify("Start the camera before using emergency talk."); return; }
-    if (on && !cam.stream.getAudioTracks().length) { notify("Microphone access is unavailable on this device."); return; }
-    if (cam.emergency === on) return;
-    cam.emergency = on;
-    cam.stream.getAudioTracks().forEach((t) => { t.enabled = cam.mic || cam.emergency; });
-    if (cam.dc && cam.dc.readyState === "open") cam.dc.send(JSON.stringify({ event: on ? "emergency-start" : "emergency-end" }));
-    updateCameraHud(); sendMeta();
-}
-function addAlert(what, how, where) {
-    const list = $("alertHistoryList"); if (!list) return;
-    show("alertHistoryPanel", true);
-    const item = document.createElement("div"); item.className = "alert-history-item";
-    const when = new Intl.DateTimeFormat("en-PK", { dateStyle: "medium", timeStyle: "medium" }).format(new Date());
-    const strong = document.createElement("strong"); strong.textContent = what;
-    const detail = document.createElement("span"); detail.textContent = `${how} · ${when} · ${where} · Source: device/session label only; person identity is unknown. Action: verify the device and connection status.`;
-    item.append(strong, detail); list.prepend(item);
-    while (list.children.length > 30) list.lastElementChild.remove();
-}
-function startAudioMeter(sess) {
-    if (!sess || !sess.video.srcObject || sess.audioMeterStarted) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaStreamSource(sess.video.srcObject);
-        const analyser = ctx.createAnalyser(); analyser.fftSize = 256;
-        source.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        const bars = sess.tile.querySelectorAll(".audio-meter i");
-        sess.audioMeterStarted = true; sess.audioContext = ctx;
-        const draw = () => {
-            if (!view.sessions.has(sess.id)) { ctx.close().catch(()=>{}); return; }
-            analyser.getByteFrequencyData(data);
-            const avg = data.reduce((a,b)=>a+b,0) / Math.max(1,data.length);
-            const level = Math.min(18, Math.max(2, avg / 255 * 18));
-            bars.forEach((bar,index)=>{ bar.style.height = `${Math.max(2, level * (0.55 + index * 0.09))}px`; bar.style.opacity = String(0.35 + Math.min(0.65, avg/255)); });
-            sess.audioFrame = requestAnimationFrame(draw);
-        };
-        ctx.resume().then(draw).catch(()=>{});
-    } catch {}
-}
-function focusTile(id) {
-    const s = view.sessions.get(id); if (!s) return;
-    view.focus = id; $("multiCameraGrid").classList.add("single-focus");
-    view.sessions.forEach((x) => x.tile.classList.toggle("expanded", x.id === id));
-    text("immersiveModeTag", `CAMERA ${id}`); show("immersiveExitBar", true); paintFocus();
-}
-function exitTileFocus() {
-    $("multiCameraGrid")?.classList.remove("single-focus");
-    view.sessions.forEach((s) => s.tile.classList.remove("expanded"));
-    if (view.focus && !view.sessions.has(view.focus)) view.focus = view.sessions.size ? [...view.sessions.keys()][0] : null;
-    syncImmersive(); paintFocus();
-}
-function readPrefs() {
-    try { return { theme:"system", fontSize:"normal", gap:"normal", radius:"normal", reduceMotion:false, bigText:false, reading:false, autoNight:false, ...(JSON.parse(localStorage.getItem(PREF_KEY)) || {}) }; }
-    catch { return { theme:"system", fontSize:"normal", gap:"normal", radius:"normal", reduceMotion:false, bigText:false, reading:false, autoNight:false }; }
-}
-function applyPrefs(p) {
-    const root = document.documentElement;
-    root.dataset.theme=p.theme; root.dataset.fontSize=p.fontSize; root.dataset.tileGap=p.gap; root.dataset.radius=p.radius;
-    document.body.classList.toggle("reduce-motion",!!p.reduceMotion);
-    document.body.classList.toggle("big-text",!!p.bigText);
-    document.body.classList.toggle("reading-mode",!!p.reading);
-    if (p.theme==="dark" || (p.theme==="system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.body.classList.add("night-mode");
-    else if (p.theme==="light") document.body.classList.remove("night-mode");
-    if (p.autoNight) { const h=new Date().getHours(); document.body.classList.toggle("night-mode",h>=19 || h<7); }
-    $("prefTheme").value=p.theme; $("prefFontSize").value=p.fontSize; $("prefGap").value=p.gap; $("prefRadius").value=p.radius;
-    $("prefReduceMotion").checked=!!p.reduceMotion; $("prefBigText").checked=!!p.bigText;
-    $("prefReading").checked=!!p.reading; $("prefAutoNight").checked=!!p.autoNight;
-}
-function savePrefsFromUI() {
-    const p={theme:$("prefTheme").value,fontSize:$("prefFontSize").value,gap:$("prefGap").value,radius:$("prefRadius").value,
-        reduceMotion:$("prefReduceMotion").checked,bigText:$("prefBigText").checked,reading:$("prefReading").checked,autoNight:$("prefAutoNight").checked};
-    try { localStorage.setItem(PREF_KEY,JSON.stringify(p)); } catch {}
-    applyPrefs(p);
-}
-function initV13Controls() {
-    applyPrefs(readPrefs());
-    $("settingsOpenButton").onclick=()=>$("settingsDialog").showModal();
-    $("alertHistoryClose").onclick=()=>show("alertHistoryPanel",false);
-    $("settingsCloseButton").onclick=()=>$("settingsDialog").close();
-    $("settingsResetButton").onclick=()=>{localStorage.removeItem(PREF_KEY);applyPrefs(readPrefs());};
-    ["prefTheme","prefFontSize","prefGap","prefRadius","prefReduceMotion","prefBigText","prefReading","prefAutoNight"].forEach(id=>$(id).addEventListener("change",savePrefsFromUI));
-    $("cameraCleanToggle").onclick=()=>$("cameraWorkspace").classList.toggle("camera-clean-view");
-    $("cameraEmergencyButton").onclick=()=>setEmergencyTalk(!cam.emergency);
-    $("muteAllButton").onclick=()=>{
-        S.sound=false;setToggle($("viewerSoundButton"),false);text("viewerSoundStatusLabel","Muted");
-        view.sessions.forEach(s=>{s.soundWanted=false;if(!s.emergency)s.video.muted=true;if(s.channel?.readyState==="open")s.channel.send(JSON.stringify({cmd:"microphone",enabled:false}));s.paintSound();});
-    };
-    $("sendCameraMessageButton").onclick=()=>{
-        const s=view.sessions.get(view.focus);
-        if(!s){notify("Select a connected camera first.");return;}
-        const message=window.prompt("Message to camera (up to 240 characters):");
-        if(message===null||!message.trim())return;
-        if(s.channel&&s.channel.readyState==="open"){
-            s.channel.send(JSON.stringify({event:"viewer-message",message:message.trim().slice(0,240)}));
-            notify(`Message sent to Camera ${s.id}.`);
-        } else notify("The selected camera is not connected.");
-    };
-    $("talkAllButton").onclick=()=>{
-        view.sessions.forEach(s=>{s.soundWanted=true;startAudioMeter(s);if(!s.emergency)s.video.muted=false;if(s.channel?.readyState==="open")s.channel.send(JSON.stringify({cmd:"microphone",enabled:true}));s.paintSound();});
-        S.sound=true;setToggle($("viewerSoundButton"),true);text("viewerSoundStatusLabel","Sound on");
-    };
-    document.addEventListener("keydown",e=>{
-        if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;
-        if(e.key==="Escape"&&$("multiCameraGrid").classList.contains("single-focus"))exitTileFocus();
-        if(e.key.toLowerCase()==="m")$("muteAllButton").click();
-        if(/^[1-6]$/.test(e.key)&&view.sessions.has(Number(e.key)))focusTile(Number(e.key));
-    });
-    if("wakeLock" in navigator){
-        let wakeLock=null;
-        const requestWakeLock=async()=>{try{if(cam.stream&&!wakeLock)wakeLock=await navigator.wakeLock.request("screen");}catch{}};
-        $("cameraStartButton").addEventListener("click",requestWakeLock);
-        document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cam.stream){wakeLock=null;requestWakeLock();}});
-    }
-    if(screen.orientation)screen.orientation.addEventListener?.("change",()=>sendMeta());
-    window.addEventListener("blur",()=>document.body.classList.add("window-unfocused"));
-    window.addEventListener("focus",()=>document.body.classList.remove("window-unfocused"));
-    setInterval(()=>{const p=readPrefs();if(p.autoNight)applyPrefs(p);},60000);
-}
-
 function initControls() {
     $("startSurveillance").onclick = () => showWorkspace("camera");
     $("liveMonitoring").onclick = () => showWorkspace("viewer");
     $("cameraBackButton").onclick = () => goHome("camera");
     $("viewerBackButton").onclick = () => goHome("viewer");
     $("cameraStartButton").onclick = startCamera;
+    $("emergencyButton").onclick = toggleEmergency;
+    document.addEventListener("visibilitychange", () => {
+        if (!cam.stream || document.visibilityState !== "visible") return;
+        const k = cam.stream.getVideoTracks()[0];
+        if (!k || k.readyState === "ended") { stopCamera(); text("cameraPairingMessage", "Camera stopped because the screen was locked. Press START CAMERA for a new code."); notify("Camera stopped because the screen was locked."); }
+        else lockScreen();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.spot) setSpot(view.spot); });
     $("cameraStopButton").onclick = stopCamera;
     $("cameraSelect").onchange = restartStream;
     $("localVideo").addEventListener("resize", () => {
@@ -881,12 +724,7 @@ function initControls() {
     $("viewerSoundButton").onclick = () => {
         S.sound = !S.sound; setToggle($("viewerSoundButton"), S.sound);
         text("viewerSoundStatusLabel", S.sound ? "Sound on" : "Muted");
-        view.sessions.forEach((s) => {
-            s.soundWanted = S.sound;
-            if (!s.emergency) s.video.muted = !S.sound;
-            if (s.channel && s.channel.readyState === "open") s.channel.send(JSON.stringify({ cmd: "microphone", enabled: S.sound }));
-            s.paintSound();
-        });
+        view.sessions.forEach((s) => s.setSound(S.sound));
     };
     $("cleanModeButton").onclick = () => {
         const on = !$("appContainer").classList.contains("clean-mode");
@@ -912,9 +750,9 @@ function initControls() {
     window.addEventListener("pagehide", () => { if (cam.ref) cam.ref.remove().catch(() => {}); view.sessions.forEach((s) => s.ref.remove().catch(() => {})); });
 }
 
-/* ---------- VERSION 1.3 STARTUP ---------- */
+/* ---------- start ---------- */
 document.addEventListener("DOMContentLoaded", () => {
-    initGate(); initControls(); initV13Controls(); initBattery(); tick();
+    initGate(); initControls(); initBattery(); tick();
     setInterval(tick, 1000);
     setInterval(() => {
         const f = view.sessions.get(view.focus);
